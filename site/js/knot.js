@@ -52,16 +52,21 @@
     const ax=cos(rx), bx=sin(rx), ay=cos(ry), by=sin(ry);
     const domain=Number(root.dataset.focus||0);
     const burst=pulse<1?sin(pulse*PI)*.38:0;
+    // The centerline twist is shared by all strands. Evaluate it once per sample.
+    for(const p of curve){
+      const twist=(2+domain)*p.t+time*.43+.55*sin(3*p.t-time*.5);
+      p.ct=cos(twist); p.st=sin(twist);
+    }
     for(let j=0;j<strands;j++){
       const phase=tau*j/strands;
       const bright=(.5+.5*cos(3*phase+time*.8))**3;
       const radius=.69+.11*cos(phase*3+time*.56)+burst*cos(phase*7);
+      const rc=radius*cos(phase), rs=radius*sin(phase);
       ctx.beginPath();
       for(let i=0;i<=steps;i++){
         const p=curve[i];
-        const twist=phase+(2+domain)*p.t+time*.43+.55*sin(3*p.t-time*.5);
-        const d=radius*cos(twist);
-        const X=p.x+p.nx*d,Y=p.y+p.ny*d,Z=p.z+radius*sin(twist);
+        const d=rc*p.ct-rs*p.st;
+        const X=p.x+p.nx*d,Y=p.y+p.ny*d,Z=p.z+rs*p.ct+rc*p.st;
         const px=X*ay+Z*by, pz=Z*ay-X*by;
         const py=Y*ax-pz*bx;
         const depth=1+.052*(pz*ax+Y*bx);
@@ -89,6 +94,7 @@
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake()}).observe(canvas);
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-focus','class']});
+  addEventListener('gm:core-ready',sync);
   addEventListener('scroll',sync,{passive:true});
   document.addEventListener('visibilitychange',wake);
   resize();sync();

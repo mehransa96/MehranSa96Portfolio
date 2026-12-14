@@ -939,16 +939,50 @@
     initTgUi();
     $('langBtn').addEventListener('click', function () { switchLang(state.lang === 'en' ? 'fa' : 'en'); });
 
-    if (window.GMCore) {
-      core = window.GMCore.init({
-        canvas: $('core'), anchor: $('anchor'), spot: $('spot'),
-        accent: accent, motion: !mqReduced.matches
+    // Give text and the first canvas priority. Warm up WebGL before the automatic
+    // domain change, or immediately when the visitor scrolls or chooses a scene.
+    var loading = false;
+    function script(src) {
+      return new Promise(function (resolve, reject) {
+        var el = document.createElement('script');
+        el.src = src;
+        el.onload = resolve;
+        el.onerror = reject;
+        document.head.appendChild(el);
       });
-      window.__gmCore = core;
-      var onMotion = function () { if (core) core.setMotion(!mqReduced.matches); };
-      if (mqReduced.addEventListener) mqReduced.addEventListener('change', onMotion);
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (core) core.refresh(); });
     }
+    async function warmUp() {
+      if (loading || core) return;
+      loading = true;
+      try {
+        await Promise.all([
+          window.THREE || script('vendor/three.min.js'),
+          window.GMCore || script('js/core3d.js')
+        ]);
+        core = window.GMCore.init({
+          canvas: $('core'), anchor: $('anchor'), spot: $('spot'),
+          accent: accent, motion: !root.classList.contains('paused')
+        });
+        if (!core) return;
+        window.__gmCore = core;
+        core.shape(Number(root.dataset.focus || 0), true);
+        window.dispatchEvent(new Event('gm:core-ready'));
+        if (document.fonts) document.fonts.ready.then(function () { core.refresh(); });
+      } catch (err) {
+        loading = false;
+        console.warn('WebGL unavailable, retaining canvas animation.', err);
+      }
+    }
+    window.addEventListener('scroll', warmUp, {once:true, passive:true});
+    window.addEventListener('gm:focus', warmUp);
+    $('heroSeg').addEventListener('pointerenter', warmUp, {once:true});
+    if (window.scrollY || location.hash) warmUp();
+    else window.addEventListener('load', function () {
+      setTimeout(function () {
+        if ('requestIdleCallback' in window) requestIdleCallback(warmUp, {timeout:1200});
+        else warmUp();
+      }, 1000);
+    }, {once:true});
   }
 
   if (window.__PORTFOLIO_DATA) boot();

@@ -28,6 +28,9 @@ const safeScript = (js) => js.replace(/<\/script/gi, '<\\/script');
 export function buildStandalone(siteDir, outFile) {
   let html = readFileSync(join(siteDir, 'index.html'), 'utf8');
 
+  // Offline builds embed both dependencies. The hosted page loads them on demand.
+  html = html.replace('<!-- webgl-bundle -->', '<script src="vendor/three.min.js"></script><script src="js/core3d.js"></script>');
+
   // Font preloads are pointless once fonts are embedded.
   html = html.replace(/\s*<link rel="preload"[^>]*as="font"[^>]*>/g, '');
 
@@ -35,7 +38,7 @@ export function buildStandalone(siteDir, outFile) {
     isLocal(href) ? `<style>\n${inlineCss(join(siteDir, href))}</style>` : m);
 
   html = html.replace(/<script src="([^"]+)"(?: defer)?><\/script>/g, (m, src) =>
-    isLocal(src) ? `<script>\n${safeScript(readFileSync(join(siteDir, src), 'utf8'))}\n</script>` : m);
+    isLocal(src) ? `<script>\n${safeScript(readFileSync(join(siteDir, src.split('?')[0]), 'utf8'))}\n</script>` : m);
 
   html = html.replace(/(<(?:img|link)\b[^>]*?\b(?:src|href)=")([^"]+\.(?:png|webp|svg))"/g, (m, pre, ref) =>
     isLocal(ref) ? `${pre}${dataUri(join(siteDir, ref))}"` : m);
