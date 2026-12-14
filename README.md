@@ -43,3 +43,7 @@ To host the single-file version, rename `dist/portfolio-fa-standalone.html` to `
 `.github/workflows/pages.yml` publishes `site/` (plus the single-file build at `/standalone.html`) on every push to `main`.
 One-time setup in the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 Pages on a private repository needs a paid GitHub plan; on the free plan, make the repository public first.
+
+## Public domain
+
+The public site is https://gmtec.ir/. The Cloudflare Worker `gmtec-portfolio` serves the GitHub Pages project at https://mehransa96.github.io/MehranSa96Portfolio/ and redirects www to the apex over HTTPS. Keep the GitHub Pages origin accessible at its project URL. Configuring that origin to redirect to the public domain would break this setup.
