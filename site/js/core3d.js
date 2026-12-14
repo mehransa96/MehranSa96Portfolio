@@ -617,7 +617,7 @@
       if (instant || !motion) settle();
     }
 
-    if (!motion) settle();
+    settle();
 
     function top(id) {
       var el = document.getElementById(id);
@@ -633,6 +633,8 @@
       frame++;
 
       var yS = window.scrollY;
+      // The filament renderer owns the first scene. Keep WebGL dormant until needed.
+      if (document.documentElement.classList.contains('filaments')) return;
       if (!secT) {
         var maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         secT = { e: top('expertise'), p: top('projects'), a: top('architecture'), max: maxS };
@@ -704,6 +706,7 @@
         tS = s2 + (emS - s2) * pD;
         tX = nearX * (1 - f); tY = nearY * (1 - f) + visH * 0.12 * pD;
       }
+      if (frame === 1) { gx = tX; gy = tY; gs = tS; }
       gx = damp(gx, tX, 4.5, dt); gy = damp(gy, tY, 4.5, dt); gs = damp(gs, tS, 4.5, dt);
       grp.position.set(gx, gy, 0);
       grp.scale.setScalar(gs);

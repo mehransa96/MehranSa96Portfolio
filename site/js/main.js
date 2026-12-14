@@ -366,6 +366,25 @@
       if (sq) return; sq = true;
       requestAnimationFrame(function () { sq = false; sheetScrolled(); });
     }, { passive: true });
+    var share = $('shareProject'), resetShare;
+    share.addEventListener('click', async function () {
+      var url = new URL(location.href);
+      if (url.protocol === 'file:') url = new URL('https://mehransa96.github.io/MehranSa96Portfolio/');
+      url.searchParams.set('lang', state.lang);
+      url.hash = 'project-' + sheet.id;
+      var label = share.querySelector('[data-l="' + state.lang + '"]');
+      try {
+        await navigator.clipboard.writeText(url.href);
+        clearTimeout(resetShare);
+        label.textContent = state.lang === 'fa' ? 'کپی شد' : 'Copied';
+        resetShare = setTimeout(function () {
+          share.firstElementChild.textContent = 'کپی لینک';
+          share.lastElementChild.textContent = 'Copy link';
+        }, 1700);
+      } catch (error) {
+        window.prompt(state.lang === 'fa' ? 'لینک پروژه' : 'Project link', url.href);
+      }
+    });
     $('sheetClose').addEventListener('click', function () { closeSheet(); });
     $('sheetPrev').addEventListener('click', function () { sheetStep(-1); });
     $('sheetNext').addEventListener('click', function () { sheetStep(1); });

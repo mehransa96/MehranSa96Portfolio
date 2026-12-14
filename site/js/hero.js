@@ -1,8 +1,4 @@
-/*
- * Home-page interactions: boot sequence, name decode with an x-ray lens, the focus line that
- * drives the particle sculpture, live HUD, count-up stats and a trailing cursor ring.
- * Everything here is decorative: with JS off or reduced motion the hero reads the same.
- */
+// Interactive name, domain selector and motion controls.
 (function () {
   'use strict';
 
@@ -21,48 +17,6 @@
     { key: 'DATA', fa: 'پایگاه داده و SQL Server', en: 'Databases & SQL Server' },
     { key: 'IOT', fa: 'IoT و فول‌استک', en: 'IoT & full-stack' }
   ];
-
-  // ---------- Boot sequence (once per browser session) ----------
-  function boot(done) {
-    var seen = false;
-    try { seen = sessionStorage.getItem('gm-boot') === '1'; sessionStorage.setItem('gm-boot', '1'); } catch (e) { seen = true; }
-    if (seen || reduced) { done(); return; }
-
-    var stats = core() && core().stats ? core().stats() : { nodes: 32000 };
-    var lines = [
-      ['> gmtec.core --init', ''],
-      ['particles', Number(stats.nodes).toLocaleString('en-US')],
-      ['shaders', 'glsl compiled'],
-      ['emblem', 'sampled'],
-      ['status', 'online']
-    ];
-    var el = document.createElement('div');
-    el.className = 'boot';
-    el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<div class="boot__in" dir="ltr">' +
-      '<div class="boot__brand"><span class="boot__dot"></span>GMTEC · MEHRAN SABZALI</div>' +
-      lines.map(function (l, i) {
-        return '<div class="boot__l" style="--i:' + i + '">' +
-          (l[1] ? '<span>' + l[0] + '</span><span class="boot__fill"></span><b>' + l[1] + '</b>' : '<span class="boot__cmd">' + l[0] + '</span>') + '</div>';
-      }).join('') +
-      '<div class="boot__bar"><i></i></div></div>';
-    document.body.appendChild(el);
-    root.classList.add('is-booting');
-
-    var finished = false;
-    var finish = function () {
-      if (finished) return;
-      finished = true;
-      el.classList.add('is-out');
-      root.classList.remove('is-booting');
-      done();
-      setTimeout(function () { el.remove(); }, 900);
-      window.removeEventListener('keydown', finish);
-    };
-    el.addEventListener('pointerdown', finish);
-    window.addEventListener('keydown', finish);
-    setTimeout(finish, 1500);
-  }
 
   // ---------- Name: decode on load, ripple + re-scramble on hover ----------
   function initName() {
@@ -151,7 +105,7 @@
     }
 
     function sweep() {
-      if (reduced || xray.classList.contains('is-lens')) return;
+      if (reduced || root.classList.contains("paused") || xray.classList.contains('is-lens')) return;
       xray.classList.remove('is-sweep');
       void xray.offsetWidth;
       xray.classList.add('is-sweep');
@@ -159,25 +113,19 @@
     xray.addEventListener('animationend', function () { xray.classList.remove('is-sweep'); });
     window.addEventListener('gm:focus', sweep);
 
-    return {
-      play: function () {
-        if (reduced) return;
+    h.addEventListener("pointerenter", function () {
+        if (reduced || root.classList.contains("paused")) return;
         chars.forEach(function (s, i) { setTimeout(function () { scramble(s, 380 + i * 55); }, 120 + i * 18); });
-        setTimeout(sweep, 1500);
-      }
-    };
+    });
   }
 
   // ---------- Rotating focus line, linked to the domain tokens and the core ----------
   function initRotator() {
-    var box = $('heroRot'), tokens = document.querySelectorAll('[data-dom]');
+    var box = $('heroRot');
     if (!box) return { start: function () {} };
-    var idx = 0, timer = 0, hold = false, HOLD_MS = 5200;
-    // Two views of the same state: the tokens in the meta row and the timer bars under the sculpture.
+    var idx = 0, timer = 0, HOLD_MS = 12000;
     var segs = document.querySelectorAll('[data-seg]');
-    var runEls = [document.querySelector('.hero__domains'), $('heroSeg')].filter(Boolean);
     box.classList.add('is-js');
-    runEls.forEach(function (el) { el.style.setProperty('--rot-ms', HOLD_MS + 'ms'); });
 
     function render(animate) {
       var d = DOMAINS[idx], l = lang();
@@ -197,117 +145,55 @@
         old.classList.add('is-out');
         setTimeout(function () { old.remove(); }, animate ? 600 : 0);
       }
-      Array.prototype.forEach.call(tokens, function (t) { t.classList.toggle('is-on', Number(t.getAttribute('data-dom')) === idx); });
       Array.prototype.forEach.call(segs, function (b) {
         var on = Number(b.getAttribute('data-seg')) === idx;
         b.classList.toggle('is-on', on);
         if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
       });
-      var f = document.querySelector('[data-hud="focus"]');
-      if (f) f.textContent = d.key;
       // The particle sculpture rebuilds itself into the same domain.
-      if (core() && core().shape) core().shape(idx, !animate);
+      if (core() && core().shape) core().shape(idx, !animate || root.classList.contains('paused'));
+      root.dataset.focus = idx;
       if (animate) window.dispatchEvent(new CustomEvent('gm:focus', { detail: idx }));
     }
 
-    function next() { if (!hold && !document.hidden) { idx = (idx + 1) % DOMAINS.length; render(true); } }
+    function next() { if (!document.hidden && window.scrollY < window.innerHeight * .5) { idx = (idx + 1) % DOMAINS.length; render(true); } }
     function start() {
       clearInterval(timer);
-      if (reduced) return;
+      if (reduced || root.classList.contains("paused")) return;
       timer = setInterval(next, HOLD_MS);
-      // Restart the timer line under the active token and bar.
-      runEls.forEach(function (el) { el.classList.remove('is-run'); void el.offsetWidth; el.classList.add('is-run'); });
     }
-    function pause() { clearInterval(timer); runEls.forEach(function (el) { el.classList.remove('is-run'); }); }
-
-    Array.prototype.forEach.call(tokens, function (t) {
-      var go = function () {
-        var to = Number(t.getAttribute('data-dom'));
-        hold = true; pause();
-        if (to !== idx) { idx = to; render(true); }
-        if (core()) core().boost(true);
-      };
-      var leave = function () { hold = false; if (core()) core().boost(false); start(); };
-      t.addEventListener('pointerenter', go);
-      t.addEventListener('pointerleave', leave);
-      t.addEventListener('click', function () { go(); if (core()) core().ping(); setTimeout(leave, 1600); });
-    });
+    function pause() { clearInterval(timer); }
 
     Array.prototype.forEach.call(segs, function (b) {
       b.addEventListener('click', function () {
         var to = Number(b.getAttribute('data-seg'));
         if (to !== idx) { idx = to; render(true); }
-        if (core()) core().ping();
-        if (!hold) start();
+        if (core() && !root.classList.contains('paused')) core().ping();
+        start();
       });
     });
 
     window.addEventListener('gm:lang', function () { render(false); });
+    var freeze = $('freeze');
+    function updatePause(paused) {
+      root.classList.toggle('paused', paused);
+      freeze.setAttribute('aria-pressed', String(paused));
+      freeze.setAttribute('aria-label', lang() === 'fa' ? (paused ? 'ادامه حرکت' : 'توقف حرکت') : (paused ? 'Play animation' : 'Pause animation'));
+      freeze.firstChild.firstChild.setAttribute('d', paused ? 'M6 4L16 10L6 16Z' : 'M7 5v10M13 5v10');
+      if (core()) core().setMotion(!paused);
+      if (paused) pause(); else start();
+    }
+    freeze.onclick = function () { reduced = false; updatePause(!root.classList.contains('paused')); };
+    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function (e) {
+      reduced = e.matches;
+      updatePause(reduced);
+    });
+    window.addEventListener('gm:lang', function () { updatePause(root.classList.contains('paused')); });
+    updatePause(reduced);
     render(false);
-    return { start: start };
+
   }
 
-  // ---------- Live HUD around the core ----------
-  function initHud() {
-    var hud = $('hud'), anchor = $('anchor');
-    if (!hud || !anchor) return;
-    var cells = {};
-    Array.prototype.forEach.call(hud.querySelectorAll('[data-hud]'), function (b) { cells[b.getAttribute('data-hud')] = b; });
-    var visible = true;
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(anchor);
-    }
-    var fmt = function (v, w) { var s = Math.abs(v).toFixed(1); while (s.length < w) s = '0' + s; return s; };
-    setInterval(function () {
-      var c = core();
-      if (!visible || !c || !c.stats) return;
-      var st = c.stats();
-      cells.yaw.textContent = fmt(st.yaw, 5) + '°';
-      cells.pitch.textContent = (st.pitch < 0 ? '−' : '+') + fmt(st.pitch, 4) + '°';
-      cells.fps.textContent = String(Math.min(144, Math.round(st.fps)));
-      cells.nodes.textContent = Number(st.nodes).toLocaleString('en-US');
-      cells.edges.textContent = String(st.edges);
-      cells.phase.textContent = st.phase;
-    }, 120);
-
-    if (finePointer) {
-      anchor.addEventListener('pointermove', function (e) {
-        var r = anchor.getBoundingClientRect();
-        hud.style.setProperty('--hx', ((e.clientX - r.left) / r.width * 100).toFixed(2) + '%');
-        hud.style.setProperty('--hy', ((e.clientY - r.top) / r.height * 100).toFixed(2) + '%');
-        hud.classList.add('is-aim');
-      });
-      anchor.addEventListener('pointerleave', function () { hud.classList.remove('is-aim'); });
-    }
-
-    var ping = $('hudPing');
-    window.addEventListener('core:ping', function () {
-      hud.classList.remove('is-pinged');
-      void hud.offsetWidth;
-      hud.classList.add('is-pinged');
-      if (ping) {
-        ping.style.setProperty('--px', hud.style.getPropertyValue('--hx') || '50%');
-        ping.style.setProperty('--py', hud.style.getPropertyValue('--hy') || '50%');
-      }
-    });
-  }
-
-  // ---------- Count-up for the meta numbers ----------
-  function countUp() {
-    if (reduced) return;
-    Array.prototype.forEach.call(document.querySelectorAll('[data-count]'), function (el, i) {
-      var to = Number(el.getAttribute('data-count')), t0 = 0, dur = 1100 + i * 250;
-      el.textContent = '0';
-      setTimeout(function () {
-        (function f(ts) {
-          if (!t0) t0 = ts;
-          var k = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-          el.textContent = String(Math.round(to * e));
-          if (k < 1) requestAnimationFrame(f);
-        })(performance.now());
-      }, 900);
-    });
-  }
 
   // ---------- Cursor ring (desktop, native cursor kept) ----------
   function initCursor() {
@@ -352,12 +238,11 @@
 
   function init() {
     initMagnetic();
-    var name = initName();
-    var rot = initRotator();
-    initHud();
+    initName();
+    initRotator();
+
     initCursor();
-    // The focus line starts cycling once the first sculpture has finished building.
-    boot(function () { name.play(); countUp(); setTimeout(rot.start, reduced ? 0 : 2600); });
+
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

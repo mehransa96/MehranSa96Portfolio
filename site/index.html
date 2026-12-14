@@ -16,9 +16,9 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preload" href="assets/fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/syne-latin.woff2" as="font" type="font/woff2" crossorigin>
-<script>try{if(!sessionStorage.getItem('gm-boot')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var R=document.documentElement;R.classList.add('is-booting');setTimeout(function(){R.classList.remove('is-booting')},3000)}}catch(e){}</script>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/studio.css">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"Mehran Sabzali","alternateName":"مهران سبزعلی","jobTitle":"Senior Software Engineer","url":"https://gmtc.ir/","address":{"@type":"PostalAddress","addressLocality":"Tehran","addressCountry":"IR"},"sameAs":["https://github.com/mehransa96","https://www.linkedin.com/in/mehran-sabzali","https://t.me/Mehran_Sa96"]}
 </script>
@@ -169,7 +169,7 @@
   <section class="hero" id="top">
     <div class="hero__grid">
       <div>
-        <div class="hero__kicker"><span class="dot"></span><span>CEH CERTIFIED · SENIOR SOFTWARE ENGINEER</span></div>
+        <div class="hero__kicker" dir="ltr"><span class="dot"></span><span>TEHRAN, IR &nbsp; / &nbsp; <span data-clock>--:--:--</span></span></div>
         <h1 class="hero__name" dir="ltr" id="heroName" aria-label="Mehran Sabzali">Mehran Sabzali</h1>
         <div class="hero__role">
           <span data-l="fa">مهران سبزعلی — مهندس ارشد نرم‌افزار</span>
@@ -180,33 +180,31 @@
           <span class="rot" id="heroRot"><span class="rot__w is-on" data-l="fa">هوش مصنوعی و LLM</span><span class="rot__w is-on" data-l="en">AI &amp; LLM systems</span></span>
           <span class="rot__caret" aria-hidden="true"></span>
         </div>
-        <div class="hero__meta" dir="ltr">
-          <span>TEHRAN, IR</span><span class="hero__domains"><b>|</b><i data-dom="0">AI</i> · <i data-dom="1">SECURITY</i> · <i data-dom="2">DATA</i> · <i data-dom="3">IOT</i></span><span><b>|</b><em data-count="8">8</em> YEARS</span><span><b>|</b><em data-count="19">19</em> PROJECTS</span>
+        <div class="actions">
+          <a href="#projects"><span data-l="fa">مشاهده پروژه‌ها</span><span data-l="en">Explore projects</span><svg viewBox="0 0 24 24"><path d="M19 5 5 19M5 6v13h13"/></svg></a>
+          <a href="#contact"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg><span data-l="fa">ارتباط با من</span><span data-l="en">Get in touch</span></a>
         </div>
-        <div class="hero__cue" aria-hidden="true"><span>↓</span><span>SCROLL</span></div>
       </div>
       <div class="hero__stage">
         <div class="hero__anchor" id="anchor">
-          <div class="hud" id="hud" aria-hidden="true">
-            <span class="hud__c hud__c--tl"></span><span class="hud__c hud__c--tr"></span><span class="hud__c hud__c--bl"></span><span class="hud__c hud__c--br"></span>
-            <div class="hud__r hud__r--tl" dir="ltr"><span>YAW <b data-hud="yaw">000.0°</b></span><span>PITCH <b data-hud="pitch">+00.0°</b></span></div>
-            <div class="hud__r hud__r--tr" dir="ltr"><span><i class="hud__live"></i>LIVE</span><span><b data-hud="fps">60</b> FPS</span></div>
-            <div class="hud__r hud__r--bl" dir="ltr"><span>NODES <b data-hud="nodes">—</b></span><span>LINKS <b data-hud="edges">0</b></span></div>
-            <div class="hud__r hud__r--br" dir="ltr"><span>PHASE <b data-hud="phase">CORE</b></span><span>FOCUS <b data-hud="focus">AI</b></span></div>
-            <span class="hud__reticle"></span>
-            <span class="hud__ping" id="hudPing"></span>
-          </div>
-          <div class="hero__seg" id="heroSeg" dir="ltr" role="group" aria-label="Focus">
-            <button type="button" data-seg="0" aria-label="AI"></button><button type="button" data-seg="1" aria-label="Security"></button><button type="button" data-seg="2" aria-label="Data"></button><button type="button" data-seg="3" aria-label="IoT"></button>
-          </div>
+          <canvas id="knot" aria-hidden="true"></canvas>
+          <div class="orbit" aria-hidden="true"><i></i><i></i></div>
         </div>
-        <div class="hero__caption" dir="ltr" aria-hidden="true"><span>PARTICLE FIELD · WEBGL</span><span><span class="cap-fine">DRAG TO ORBIT · CLICK TO PULSE</span><span class="cap-touch">TAP TO PULSE</span></span></div>
+        <div class="controls" dir="ltr">
+          <div id="heroSeg" role="group" aria-label="Focus">
+            <button type="button" data-seg="0">AI</button>
+            <button type="button" data-seg="1">Security</button>
+            <button type="button" data-seg="2">Data</button>
+            <button type="button" data-seg="3">IoT</button>
+          </div>
+          <button type="button" id="freeze" aria-label="Pause animation" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M7 5v10M13 5v10"/></svg></button>
+        </div>
       </div>
     </div>
     <div class="marquee" dir="ltr" aria-hidden="true">
       <div class="marquee__track">
-        <div class="marquee__run"><span class="a">/</span><span>TEHRAN 35.69°N 51.39°E</span><span class="s">/</span><span>LOCAL <span data-clock>--:--:--</span></span><span class="s">/</span><span>CEH CERTIFIED · EC-COUNCIL</span><span class="s">/</span><span>AI · SECURITY · DATA · IOT</span><span class="s">/</span><span>8 YEARS IN PRODUCTION</span><span class="s">/</span><span>19 PROJECTS</span></div>
-        <div class="marquee__run"><span class="a">/</span><span>TEHRAN 35.69°N 51.39°E</span><span class="s">/</span><span>LOCAL <span data-clock>--:--:--</span></span><span class="s">/</span><span>CEH CERTIFIED · EC-COUNCIL</span><span class="s">/</span><span>AI · SECURITY · DATA · IOT</span><span class="s">/</span><span>8 YEARS IN PRODUCTION</span><span class="s">/</span><span>19 PROJECTS</span></div>
+        <div class="marquee__run"><span class="a">/</span><span>SQL SERVER</span><span class="s">/</span><span>PYTHON</span><span class="s">/</span><span>CEH CERTIFIED · EC-COUNCIL</span><span class="s">/</span><span>LLM SYSTEMS</span><span class="s">/</span><span>8 YEARS IN PRODUCTION</span><span class="s">/</span><span>19 PROJECTS</span></div>
+        <div class="marquee__run"><span class="a">/</span><span>SQL SERVER</span><span class="s">/</span><span>PYTHON</span><span class="s">/</span><span>CEH CERTIFIED · EC-COUNCIL</span><span class="s">/</span><span>LLM SYSTEMS</span><span class="s">/</span><span>8 YEARS IN PRODUCTION</span><span class="s">/</span><span>19 PROJECTS</span></div>
       </div>
     </div>
   </section>
@@ -532,6 +530,7 @@
       <span class="sheet__count" id="sheetCount" dir="ltr"></span>
       <span class="sheet__mini" id="sheetMini" aria-hidden="true"></span>
       <span class="sheet__keys" aria-hidden="true" dir="ltr"><kbd>←</kbd><kbd>→</kbd><kbd>ESC</kbd></span>
+      <button type="button" id="shareProject" aria-live="polite"><span data-l="fa">کپی لینک</span><span data-l="en">Copy link</span></button>
       <button class="sheet__x" id="sheetClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
     </div>
     <span class="sheet__prog" aria-hidden="true"></span>
@@ -558,6 +557,7 @@
 <script src="js/visuals.js" defer></script>
 <script src="js/core3d.js" defer></script>
 <script src="js/main.js" defer></script>
+<script src="js/knot.js" defer></script>
 <script src="js/hero.js" defer></script>
 </body>
 </html>
