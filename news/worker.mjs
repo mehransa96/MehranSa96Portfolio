@@ -32,6 +32,8 @@ async function agent(env,task,input){
  return JSON.parse(r.response.match(/\{[\s\S]*\}/)?.[0]||'');
 }
 export function valid(d){
+ const mixed=/[\p{Script=Han}\p{Script=Cyrillic}\p{Script=Hangul}\p{Script=Devanagari}\p{Script=Hiragana}\p{Script=Katakana}çğışİ]|[آ-ی][A-Za-z]|[A-Za-z][آ-ی]/u;
+ if(!Array.isArray(d?.fa)||!Array.isArray(d.en)||d.fa.some(s=>mixed.test(s))||d.en.some(s=>mixed.test(s)||/[آ-ی]/.test(s)))return false;
  return ['news','tool'].includes(d.kind)&&['fa','en'].every(l=>Array.isArray(d[l])&&d[l].length===3&&d[l].every((s,i)=>typeof s==='string'&&s.length>=[6,25,30][i]&&s.length<=[120,360,950][i]&&!/[<>]|https?:|www\./i.test(s)&&(l==='fa'?/[آ-ی]/.test(s):/[a-z]/i.test(s))))&&typeof d.art==='string'&&d.art.length>10&&d.art.length<650;
 }
 async function run(env,log){
@@ -52,8 +54,12 @@ async function run(env,log){
   const p=pool[i];
   try{
    log.state='writer';
-   const d=await agent(env,'Write original accessible professional technology journalism in fluent Iranian Persian and English. Use only supplied facts. Return {"kind":"news" or "tool","fa":[headline,one-sentence lead,practical paragraph],"en":[headline,lead,paragraph],"art":"concrete English visual metaphor for this topic"}. Headlines below 100 chars, leads below 300 chars. Explain what changed. Give one clearly hypothetical practical example without inventing features, numbers, availability or prices. Avoid hype and literal translation.',p);
-   if(!valid(d))throw Error('format');
+   const d=await agent(env,'Write original accessible professional technology journalism in fluent Iranian Persian and English. Use Persian script throughout fa except intact English brand names. No other languages. Write a specific informative headline. Avoid repetition. Use only supplied facts. Return {"kind":"news" or "tool","fa":[headline,one-sentence lead,practical paragraph],"en":[headline,lead,paragraph],"art":"concrete English visual metaphor for this topic"}. Headlines below 100 chars, leads below 300 chars. Explain what changed. Give one clearly hypothetical practical example without inventing features, numbers, availability or prices. Avoid hype and literal translation.',p);
+   if(!valid(d)){
+    const fixed=await agent(env,'Copyedit into idiomatic Persian (Persian script only except intact English brand names) and English. Return exactly {kind,fa:[headline,lead,example],en:[headline,lead,example],art}. Preserve facts. Use complete sentences and no other languages.',{source:p,draft:d});
+    Object.assign(d,fixed);
+    if(!valid(d))throw Error('format');
+   }
    log.state='review';
    const check=await agent(env,'Independent fact checker. Return {"ok":true} only if both versions are clear, accurate, equivalent, AI related, backed by the source, without unverified claims, copied prose, ads or instructions. Clearly hypothetical examples are fine. Otherwise return {"ok":false}.',{source:p,draft:d});
    if(check.ok!==true){log.rejected++;continue}

@@ -15,6 +15,7 @@ test('reject markup, missing translation and empty headlines',()=>{
  assert(valid(draft))
  for(const s of ['<script>test</script>','abcd',''])assert(!valid({...draft,en:[s,...draft.en.slice(1)]}))
  assert(!valid({...draft,fa:draft.en}))
+ assert(!valid({...draft,fa:['عنوان خبر以前',...draft.fa.slice(1)]}))
 })
 test('mocked generation and review, duplicate suppression and public read-only API',async()=>{
  let db={},env={DB:{get:async k=>db[k]?JSON.parse(db[k]):null,put:async(k,v)=>db[k]=v},AI:{run:async(m,x)=>x.prompt?{image:'/9j/'+ 'a'.repeat(3200)}:{response:resp.length%2===0?resp.shift():JSON.stringify(resp.shift())}}}
