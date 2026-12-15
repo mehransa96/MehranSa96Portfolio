@@ -17,7 +17,7 @@ test('reject markup, missing translation and empty headlines',()=>{
  assert(!valid({...draft,fa:draft.en}))
 })
 test('mocked generation and review, duplicate suppression and public read-only API',async()=>{
- let db={},env={DB:{get:async k=>db[k]?JSON.parse(db[k]):null,put:async(k,v)=>db[k]=v},AI:{run:async(m,x)=>x.prompt?{image:'/9j/'+ 'a'.repeat(3200)}:{response:JSON.stringify(resp.shift())}}}
+ let db={},env={DB:{get:async k=>db[k]?JSON.parse(db[k]):null,put:async(k,v)=>db[k]=v},AI:{run:async(m,x)=>x.prompt?{image:'/9j/'+ 'a'.repeat(3200)}:{response:resp.length%2===0?resp.shift():JSON.stringify(resp.shift())}}}
  let resp=[{indices:[0]},draft,{ok:false},{indices:[0,0]},draft,{ok:true}]
  global.fetch=async()=>new Response(rss())
  await worker.scheduled({},env)
