@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اخبار هوش مصنوعی | GMTec</title>
+<meta name="description" content="اخبار هوش مصنوعی و راهنمای کاربردی ابزارها به انتخاب مهران سبزعلی، همراه با منبع اصلی">
+<link rel="icon" href="assets/logo.png"><link rel="stylesheet" href="css/fonts.css">
+<style>
+*{box-sizing:border-box}body{background:#08090a;color:#e7e9e8;margin:auto;width:min(1140px,91%);font:16px/1.95 Vazirmatn,Tahoma,sans-serif;--g:#00e28a}
+nav,header,section,footer,.meta,.brand{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+nav,header,footer{justify-content:space-between}nav,section,article,footer{border-block-end:1px solid #252b2a;padding:20px 0}
+a,button{color:inherit;text-decoration:none;cursor:pointer}a:hover,summary:hover,.tag,small{color:var(--g)}.brand,small,.meta b{font:13px 'IBM Plex Mono',monospace;letter-spacing:2px}.brand{gap:10px;margin-inline-end:auto}
+header{margin:50px 0 18px}h1,h2{font-family:'Readex Pro',Vazirmatn,sans-serif;line-height:1.55;margin:9px 0}h1{font-size:clamp(29px,5vw,56px)}h1:after{content:'.';color:var(--g)}
+section{gap:8px}button,input{background:transparent;border:1px solid #303936;color:inherit;padding:5px 16px;font:inherit;border-radius:24px}
+button[aria-pressed=true]{color:#04170e;background:var(--g);border-color:var(--g)}input{margin-inline-start:auto;width:min(270px,100%);color-scheme:dark}
+article{display:grid;grid-template-columns:30% 1fr;gap:4%;padding:32px 0;align-items:center;overflow-wrap:anywhere}
+article:first-child{grid-template-columns:47% 1fr}article:first-child h2{font-size:clamp(24px,2.4vw,36px)}article img{width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:16px;border:1px solid #232726}
+.meta,footer{color:#a7b3b0;font-size:14px;gap:12px}.meta b{margin-inline-start:auto;letter-spacing:0}p{color:#bac5c1;margin:10px 0}summary{cursor:pointer;color:var(--g)}details a{border-bottom:1px solid var(--g)}footer{margin-bottom:40px}#notice{font-size:14px}
+@media(max-width:740px){article,article:first-child{display:block}article img{margin-bottom:12px}input{width:100%;margin-top:8px}nav{gap:14px;font-size:14px}header{margin-top:26px}button{font-size:14px;padding:6px 12px}h2{font-size:22px}}
+</style></head>
+<body>
+<nav><a class="brand" href="./"><img src="assets/logo.png" width="40" alt="">GMTEC</a><a id="home"></a><a id="lang"></a></nav>
+<header><div><small dir="ltr">GMTEC / AI JOURNAL</small><h1></h1></div></header>
+<section><button data-kind="all"></button><button data-kind="news"></button><button data-kind="tool"></button><input type="search"></section>
+<p id="notice" role="status"></p><main></main><footer></footer>
+<script>
+const $=q=>document.querySelector(q),en=new URLSearchParams(location.search).get('lang')==='en',l=en?'en':'fa',tr=(a,b)=>en?b:a;
+document.documentElement.lang=l;document.documentElement.dir=en?'ltr':'rtl';
+$('#home').href='./?lang='+l;$('#home').textContent=tr('بازگشت به پورتفولیو','Portfolio');
+$('#lang').href='?lang='+tr('en','fa');$('#lang').textContent=tr('EN','فا');
+$('h1').textContent=tr('اخبار هوش مصنوعی','AI News');document.title=$('h1').textContent+' | GMTec';
+$('footer').textContent=tr('متن و تصویر با هوش مصنوعی تهیه می‌شوند. تصاویر جنبهٔ توضیحی دارند. تاریخ خبر مربوط به منبع اصلی است.','AI-assisted reporting and illustrations. Dates refer to the original announcements.');
+const labels={all:tr('همه','All'),news:tr('اخبار','News'),tool:tr('ابزارهای کاربردی','Tools')};
+let kind='all',posts=[
+{kind:'news',date:'2026-12-14',source:'OpenAI',img:'sheet.webp',url:'https://learn.chatgpt.com/docs/features/skydive',
+fa:['با Skydive می‌توانید حین کار به ChatGPT روی مک دستور بدهید','در اپلیکیشن مک، ChatGPT می‌تواند با اجازهٔ شما صفحه را ببیند و با دستور صوتی یا متنی در برنامه‌ها کار کند. اگر نظرتان عوض شد، همان لحظه مسیر کار را تغییر دهید.','فرض کنید می‌خواهید یک جدول شلوغ را برای ارائه آماده کنید. از دستیار بخواهید فقط ردیف عنوان را قالب‌بندی کند. پیش از تغییر بقیهٔ جدول، نتیجه را ببینید و رنگ یا اندازهٔ نوشته‌ها را اصلاح کنید. این قابلیت به‌تدریج عرضه می‌شود و به مجوز مشاهده و کنترل صفحه نیاز دارد.'],
+en:['Skydive lets you steer ChatGPT on a Mac as it works','With permission, ChatGPT can see your screen and act across apps. You can change course mid-task by speaking or typing.','Try asking it to format just the header row of a busy spreadsheet. Check the result and adjust the colors before moving on. Access is rolling out gradually and requires screen recording and control permissions.']},
+{kind:'tool',date:'2025-04-29',source:'Google',img:'audio.webp',url:'https://blog.google/innovation-and-ai/models-and-research/google-labs/notebooklm-audio-overviews-50-languages/',
+fa:['چطور با NotebookLM از چند منبع یک مرور صوتی بسازیم؟','گوگل قابلیت مرور صوتی NotebookLM را به بیش از ۵۰ زبان گسترش داد. می‌توانید برای شنیدن نکات مهم یک مجموعه سند، زبان خروجی را انتخاب کنید.','برای مرور یک درس، جزوه و مقالهٔ مرتبط را به یک دفتر اضافه کنید. در تنظیمات، زبان خروجی را انتخاب و یک مرور صوتی تولید کنید. هنگام شنیدن، پرسش‌های خود را یادداشت کنید و برای اعداد یا نقل‌قول‌ها به متن اصلی برگردید.'],
+en:['Turn your reading list into an audio overview with NotebookLM','Google expanded Audio Overviews to more than 50 languages. Choose an output language to listen to a discussion of your sources.','Add lecture notes and a related paper to one notebook. Select the output language in settings and generate an overview. Jot down questions while listening and check figures or quotations against the original text.']}
+];
+function make(t,s){const e=document.createElement(t);if(s)e.textContent=s;return e}
+function render(){
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===kind));
+ const main=$('main');main.replaceChildren();
+ const q=$('input').value.trim().toLowerCase();
+ for(const p of posts){
+ if(kind!=='all'&&kind!==p.kind||![...p[l],p.source].join(' ').toLowerCase().includes(q))continue;
+ const a=make('article'),img=make('img'),box=make('div'),meta=make('div'),tag=make('span',labels[p.kind]),details=make('details'),source=make('a',tr('منبع اصلی','Original source')+' ↗');
+ img.alt='';img.src=p.img||'/ai-news-api/'+p.id;if(main.children.length)img.loading='lazy';
+ meta.className='meta';tag.className='tag';meta.append(tag,make('time',new Date(p.date+'T12:00Z').toLocaleDateString(en?'en-US':'fa-IR',{dateStyle:'long',timeZone:'UTC'})),make('b',p.source));
+ source.href=p.url;source.rel='noopener noreferrer';source.target='_blank';
+ details.append(make('summary',tr('ادامهٔ مطلب','Read more')),make('p',p[l][2]),source);
+ box.append(meta,make('h2',p[l][0]),make('p',p[l][1]),details);a.append(img,box);main.append(a)
+ }
+ if(!main.children.length)main.append(make('p',tr('مطلبی پیدا نشد.','No matches.')))
+}
+document.querySelectorAll('button').forEach(b=>{b.textContent=labels[b.dataset.kind];b.onclick=()=>{kind=b.dataset.kind;render()}});
+$('input').placeholder=tr('جست‌وجو در مطالب','Search stories');$('input').setAttribute('aria-label',$('input').placeholder);$('input').oninput=render;render();
+if(location.protocol!=='file:')fetch('/ai-news-api').then(r=>r.json()).then(data=>{
+ const recent=data.filter(p=>/^[a-f0-9-]{36}$/.test(p.id)&&/^https:\/\/(openai\.com|blog\.google|github\.blog|huggingface\.co)\//.test(p.url)&&Array.isArray(p[l]));
+ if(recent.length){posts=[...recent,...posts].sort((a,b)=>b.date.localeCompare(a.date));render()}
+}).catch(()=>$('#notice').textContent=tr('ارتباط با آرشیو برقرار نشد. مطالب منتخب را می‌بینید.','Archive unavailable. Showing selected stories.'));
+</script></body></html>
