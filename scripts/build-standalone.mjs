@@ -28,6 +28,9 @@ const safeScript = (js) => js.replace(/<\/script/gi, '<\\/script');
 export function buildStandalone(siteDir, outFile) {
   let html = readFileSync(join(siteDir, 'index.html'), 'utf8');
 
+  // Hosted-only navigation has no destination in the one-file offline export.
+  html = html.replace(/^[ \t]*<(a|script)\b[^>]*\sdata-hosted-only(?=[\s>])[^>]*>[\s\S]*?<\/\1>[ \t]*\r?\n?/gim, '');
+
   // Offline builds embed both dependencies. The hosted page loads them on demand.
   html = html.replace('<!-- webgl-bundle -->', '<script src="vendor/three.min.js"></script><script src="js/core3d.js"></script>');
 
