@@ -7,6 +7,7 @@ Single-page bilingual (FA / EN) portfolio with an interactive WebGL particle cor
 | Path | What it is |
 |---|---|
 | `site/` | The website. Plain HTML/CSS/JS, no build step — upload the folder as-is to any static host. |
+| `site/games.html` | Game Zone: 2048, Memory, Tic-Tac-Toe; responsive and bilingual, no sign-in or backend. |
 | `site/js/projects-data.js` | All 19 projects (FA + EN). Edit project content here. |
 | `site/js/main.js` | Project cards and details sheet, language switch, search palette (Ctrl/⌘ + K), architecture map, mobile menu. |
 | `site/js/visuals.js` | Line-art SVG illustration for every project (one motif each) and coloured through CSS. |
@@ -46,4 +47,4 @@ Pages on a private repository needs a paid GitHub plan; on the free plan, make t
 
 ## Public domain
 
-The public site is https://gmtec.ir/. The Cloudflare Worker `gmtec-portfolio` serves the GitHub Pages project at https://mehransa96.github.io/MehranSa96Portfolio/ and redirects www to the apex over HTTPS. Keep the GitHub Pages origin accessible at its project URL. Configuring that origin to redirect to the public domain would break this setup.
+The public site is https://gmtec.ir/. The Cloudflare Worker `gmtec-portfolio` serves the GitHub Pages project at https://mehransa96.github.io/MehranSa96Portfolio/ and redirects www to the apex over HTTPS. The proxy source is `deploy/portfolio.mjs`; it has no storage or AI bindings. Portfolio and games are served from the same static origin. Keep the GitHub Pages origin accessible at its project URL. Configuring that origin to redirect to the public domain would break this setup.

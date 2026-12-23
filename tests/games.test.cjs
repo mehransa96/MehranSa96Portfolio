@@ -1,0 +1,8 @@
+const test=require('node:test'), a=require('node:assert/strict'), E=require('../site/js/game-engine.js');
+test('2048 merges once per move and counts resulting values',()=>{let b=[2,2,2,2,4,4,8,0,0,0,0,0,0,0,0,0];const r=E.move2048(b,'left');a.deepEqual(r.board.slice(0,8),[4,4,0,0,8,8,0,0]);a.equal(r.points,16);a.equal(b[0],2)});
+test('2048 directional symmetry',()=>{const b=[2,2,4,4,2,0,4,0,0,0,0,0,0,0,0,0];a.deepEqual(E.move2048(b,'right').board.slice(0,4),[0,0,4,8]);a.deepEqual(E.move2048(b,'up').board.slice(0,4),[4,2,8,4]);a.deepEqual(E.move2048(b,'down').board.slice(12),[4,2,8,4]);});
+test('blocked board and full spawn',()=>{let b=[2,4,2,4,4,2,4,2,2,4,2,4,4,2,4,2];a.equal(E.canMove(b),false);a.deepEqual(E.spawn(b),b);a.equal(E.move2048(b,'up').changed,false)});
+test('spawn one empty position',()=>{let b=Array(16).fill(0);b[0]=4;let c=E.spawn(b,()=>0);a.deepEqual(c.slice(0,3),[4,2,0]);a.equal(b[1],0)});
+test('memory deck has exactly two of each symbol',()=>{let deck=E.memoryDeck();a.equal(deck.length,16);for(let i=0;i<8;i++)a.equal(deck.filter(v=>v===i).length,2)});
+test('TTT detects winner and chooses winning/blocking move',()=>{a.deepEqual(E.winner(['X','X','X','','','','','','']),[0,1,2]);a.equal(E.aiMove(['O','O','','X','X','','','','X']),2);a.equal(E.aiMove(['X','X','','','O','','','','']),2)});
+test('TTT perfect AI never loses for any legal human sequence',()=>{function play(b){for(let i=0;i<9;i++){if(b[i])continue;let c=b.slice();c[i]='X';a.equal(E.winner(c),null);if(c.every(Boolean))continue;const j=E.aiMove(c);a.ok(j>=0&&!c[j]);c[j]='O';if(!E.winner(c)&&!c.every(Boolean))play(c);}}play(Array(9).fill(''))});

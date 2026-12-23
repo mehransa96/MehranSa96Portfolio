@@ -47,7 +47,7 @@
         <a href="#expertise"><span data-l="fa">تخصص‌ها</span><span data-l="en">Domains</span></a>
         <a href="#projects"><span data-l="fa">پروژه‌ها</span><span data-l="en">Work</span></a>
         <a href="#about"><span data-l="fa">درباره</span><span data-l="en">About</span></a>
-        <a href="ai-news.html" class="news-link"><span data-l="fa">اخبار هوش مصنوعی</span><span data-l="en">AI News</span></a>
+        <a href="games.html" class="games-link" data-hosted-only><span data-l="fa">بازی‌ها</span><span data-l="en">Game Zone</span></a>
       </nav>
 
       <div class="hdr__actions">
@@ -111,9 +111,9 @@
         <span class="dr-row__t"><span data-l="fa">گواهینامه‌ها</span><span data-l="en">Certificates</span></span>
         <span class="dr-badge dr-badge--soft" data-badge="#certs .tile"></span>
       </a>
-      <a class="dr-row rpl news-link" href="ai-news.html" style="--i:4">
-        <svg class="dr-ico" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M3 4H21V20H3ZM7 9H17M7 13H17M7 16H12"/></svg>
-        <span class="dr-row__t"><span data-l="fa">اخبار هوش مصنوعی</span><span data-l="en">AI News</span></span>
+      <a class="dr-row rpl games-link" data-hosted-only href="games.html" style="--i:4">
+        <svg class="dr-ico" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M7 8H17L21 14V18L18 20L14 16H10L6 20L3 18V14ZM7 12V16M5 14H9M15 13H15.1M18 15H18.1"/></svg>
+        <span class="dr-row__t"><span data-l="fa">بازی‌ها</span><span data-l="en">Game Zone</span></span>
       </a>
       <a class="dr-row rpl" href="#about" data-sec="about" style="--i:4">
         <svg class="dr-ico" viewBox="0 0 24 24" aria-hidden="true"><circle pathLength="1" cx="12" cy="8" r="4"></circle><path pathLength="1" d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg>
@@ -565,10 +565,10 @@
 
 <script src="js/main.js?v=2" defer></script>
 
-<script>
-function updateNewsLanguage(){document.querySelectorAll('a.news-link').forEach(a=>a.href='ai-news.html?lang='+document.documentElement.lang)}
-new MutationObserver(updateNewsLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-updateNewsLanguage();
+<script data-hosted-only>
+function updateGamesLanguage(){document.querySelectorAll('a.games-link').forEach(a=>a.href='games.html?lang='+document.documentElement.lang)}
+new MutationObserver(updateGamesLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+updateGamesLanguage();
 </script>
 </body>
 </html>

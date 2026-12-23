@@ -1,0 +1,34 @@
+const {chromium}=require('playwright'),a=require('node:assert/strict'),E=require('../site/js/game-engine.js');
+(async()=>{const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});const base=process.env.BASE_URL||'http://127.0.0.1:8799';let errors=[];
+for(const width of [360,768,1440]){
+ const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<700,isMobile:width<700});page.on('pageerror',e=>errors.push(e.message));
+ // Known deck and initial tiles, reproducible tests.
+ await page.addInitScript(()=>{Math.random=()=>0.3;});
+ await page.goto(base+'/index.html?lang=fa');a.equal(await page.locator('.news-link').count(),0);
+ if(width<700)await page.locator('#menuBtn').click();
+ await page.locator(width<700?'#mmenu .games-link':'.nav .games-link').click();
+ await page.waitForURL('**/games.html?lang=fa');
+ a.equal(await page.locator('html').getAttribute('dir'),'rtl');
+ a.equal(await page.locator('.tile').count(),16);
+ a.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ const before=await page.locator('.tile').evaluateAll(es=>es.map(e=>Number(e.dataset.value)));
+ const direction=['left','right','up','down'].find(x=>E.move2048(before,x).changed);
+ if(width<700){await page.locator('[data-dir="'+direction+'"]').click();}else await page.keyboard.press({left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'}[direction]);
+ const after=await page.locator('.tile').evaluateAll(es=>es.map(e=>Number(e.dataset.value)));a.notDeepEqual(after,before);
+ await page.locator('[data-game="memory"]').click();
+ const deck=E.memoryDeck(()=>0.3);
+ // Full win via known pairs.
+ for(let v=0;v<8;v++){const pair=deck.map((n,i)=>n===v?i:-1).filter(i=>i>=0);for(const i of pair)await page.locator('[data-index="'+i+'"]').click();}
+ a.equal(await page.locator('.matched').count(),16);a.equal(await page.locator('#score').textContent(),'8');a.equal(await page.locator('#best').textContent(),'8');
+ await page.locator('#reset').click();a.equal(await page.locator('.matched').count(),0);a.equal(await page.locator('#best').textContent(),'8');
+ // Cancel pending mismatch by switching game.
+ const other=deck.findIndex(v=>v!==deck[0]);await page.locator('[data-index="0"]').click();await page.locator('[data-index="'+other+'"]').click();
+ await page.locator('[data-game="ttt"]').click();await page.locator('[data-index="0"]').click();a.equal(await page.locator('.cell').count(),9);a.equal(await page.locator('.cell').allTextContents().then(v=>v.filter(Boolean).length),2);await page.waitForTimeout(800);
+ a.equal(await page.locator('.cell').count(),9);
+ await page.locator('#language').click();a.equal(await page.locator('html').getAttribute('dir'),'ltr');a.equal(await page.locator('#game-title').textContent(),'Tic-Tac-Toe');
+ await page.locator('[data-game="merge"]').click();
+ if(width===360||width===1440)await page.screenshot({path:'/tmp/gmtec-games-'+width+'.png',fullPage:true});
+ await page.locator('#footer-home').click();await page.waitForURL('**/index.html?lang=en');a.equal(await page.locator('html').getAttribute('lang'),'en');await page.close();console.log('PASS viewport',width);
+}
+await browser.close();a.deepEqual(errors,[]);console.log('PASS browser console errors: 0');
+})().catch(e=>{console.error(e);process.exit(1)});
