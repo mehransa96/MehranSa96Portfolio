@@ -129,22 +129,15 @@
 
     function render(animate) {
       var d = DOMAINS[idx], l = lang();
-      var old = box.querySelector('.rot__w.is-on[data-l="' + l + '"]');
+      // A single real label at all times. Rapid clicks, locale changes and the
+      // automatic timer cannot leave overlapping animated copies behind.
       var w = document.createElement('span');
-      w.className = 'rot__w';
+      w.className = 'rot__w is-on';
+      if (animate && !reduced && !root.classList.contains('paused')) w.classList.add('rot__w--enter');
       w.setAttribute('data-l', l);
+      w.setAttribute('dir', 'auto');
       w.textContent = d[l];
-      box.querySelectorAll('.rot__w:not([data-l="' + l + '"])').forEach(function (n) { n.remove(); });
-      box.appendChild(w);
-      // Animate the slot width to the new word.
-      var nw = w.getBoundingClientRect().width;
-      box.style.width = nw + 'px';
-      requestAnimationFrame(function () { w.classList.add('is-on'); });
-      if (old) {
-        old.classList.remove('is-on');
-        old.classList.add('is-out');
-        setTimeout(function () { old.remove(); }, animate ? 600 : 0);
-      }
+      box.replaceChildren(w);
       Array.prototype.forEach.call(segs, function (b) {
         var on = Number(b.getAttribute('data-seg')) === idx;
         b.classList.toggle('is-on', on);

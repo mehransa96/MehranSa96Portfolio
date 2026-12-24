@@ -86,5 +86,33 @@ await home.locator('#sheetClose').click();await home.evaluate(()=>window.scrollT
 const sceneSrc=await home.locator('html').getAttribute('data-webgl-src');
 if(sceneSrc){await home.locator('#heroSeg button').nth(1).click();await home.waitForFunction(src=>performance.getEntriesByType('resource').some(r=>r.name.endsWith(src)),sceneSrc);await home.waitForFunction(()=>!!window.THREE&&!!window.GMCore);console.log('PASS WebGL scene dependency loaded; renderer:',await home.evaluate(()=>!!window.__gmCore));}
 await home.close();console.log('PASS portfolio features: project illustrations, filters, detail, language, canvas');
+// Regression: no overlapping rotating labels on narrow screens, including
+// automatic rotation, manual rapid switching, and locale changes mid-animation.
+for(const width of [320,360,390,1366]){
+ const rot=await browser.newPage({viewport:{width,height:844},hasTouch:width<768,isMobile:width<768});
+ rot.on('pageerror',e=>errors.push(e.message));
+ await rot.goto(base+'/index.html?lang=fa');
+ const label=rot.locator('#heroRot .rot__w');
+ a.equal(await label.count(),1);
+ const fa=['هوش مصنوعی و LLM','امنیت سایبری','پایگاه داده و SQL Server','IoT و فول‌استک'];
+ const en=['AI & LLM systems','Cyber security','Databases & SQL Server','IoT & full-stack'];
+ // Track the actual automatic timer on one narrow viewport.
+ if(width===360){
+   await rot.waitForFunction(()=>document.documentElement.dataset.focus==='1',{},{timeout:16000});
+   a.equal(await label.count(),1);a.equal(await label.textContent(),fa[1]);
+ }
+ for(const i of [2,3,0,1,3,2]){
+   await rot.locator('[data-seg="'+i+'"]').click();
+   a.equal(await label.count(),1);a.equal(await label.textContent(),fa[i]);
+   a.ok(await label.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.width>0;}));
+ }
+ await rot.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await rot.locator('#langBtn').click();
+ a.equal(await label.count(),1);a.equal(await label.textContent(),en[2]);
+ await rot.locator('[data-seg="0"]').click();a.equal(await label.count(),1);a.equal(await label.textContent(),en[0]);
+ await rot.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await rot.locator('#langBtn').click();
+ a.equal(await label.count(),1);a.equal(await label.textContent(),fa[0]);
+ if(width===360)await rot.screenshot({path:'/tmp/gmtec-rotator-mobile-fixed.png'});
+ await rot.close();console.log('PASS focus rotator: no overlapping labels at '+width+'px');
+}
 await browser.close();a.deepEqual(errors,[]);console.log('PASS browser console errors: 0');
 })().catch(e=>{console.error(e);process.exit(1)});

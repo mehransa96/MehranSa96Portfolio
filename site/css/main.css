@@ -806,14 +806,16 @@ html.is-booting .hero * { animation-play-state: paused !important; }
 }
 .hero__rot-k { color: var(--mute-2); }
 .rot { display: inline-flex; position: relative; height: 1.7em; color: var(--accent); font-weight: 500; }
-.rot.is-js { display: inline-block; overflow: hidden; vertical-align: bottom; transition: width .55s var(--ease-out); }
+.rot.is-js { display: inline-flex; max-width: 100%; min-width: 0; height: auto; vertical-align: bottom; align-items: center; }
 .rot.is-js .rot__w {
-  position: absolute; inset-inline-start: 0; top: 0; line-height: 1.7em; white-space: nowrap;
-  transform: translateY(105%); opacity: 0;
-  transition: transform .6s var(--ease-out), opacity .45s ease;
+  display: inline-block; max-width: 100%; line-height: 1.7; white-space: normal; overflow-wrap: anywhere;
+  unicode-bidi: isolate; opacity: 1;
 }
-.rot.is-js .rot__w.is-on { transform: none; opacity: 1; }
-.rot.is-js .rot__w.is-out { transform: translateY(-105%); opacity: 0; }
+@keyframes focusLabelIn { from { opacity: .35; transform: translateY(.32em); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .rot.is-js .rot__w--enter { animation: focusLabelIn .32s var(--ease-out) both; }
+}
+.paused .rot.is-js .rot__w--enter { animation: none; }
 .rot__caret { width: 7px; height: 1.05em; background: var(--accent); opacity: .85; animation: caret 1.05s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
 
