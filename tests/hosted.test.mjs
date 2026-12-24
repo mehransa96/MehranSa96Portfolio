@@ -14,7 +14,9 @@ test('hosted build bundles both pages with correct content hashes, retains previ
   const home=readFileSync(join(out,'index.html'),'utf8'),games=readFileSync(join(out,'games.html'),'utf8');
   assert.match(home,/data-webgl-src="js\/scene\.bundle\./);
   for(const html of [home,games]){assert.equal((html.match(/rel="stylesheet"/g)||[]).length,1);assert.equal((html.match(/<script src="/g)||[]).length,1);}
-  for(const html of [home,games]){assert.match(html,/vazirmatn-arabic\.core\.[a-f0-9]{16}\.woff2/);assert.match(html,/srcset="assets\/logo-small\.webp"/);}
+  assert.match(home,/vazirmatn-arabic\.core\.[a-f0-9]{16}\.woff2/);assert.match(home,/rel="preload" as="script"/);
+  for(const html of [home,games])assert.match(html,/srcset="assets\/logo-small\.webp"/);
+  for(const css of [result.pCSS,result.gCSS])assert.match(readFileSync(join(out,css),'utf8'),/vazirmatn-arabic\.core\.[a-f0-9]{16}\.woff2/);
   const fontMap=JSON.parse(readFileSync(join(out,'assets/fonts/core-fonts.json'),'utf8'));
   for(const [name,file] of Object.entries(fontMap)){const b=readFileSync(join(out,file));assert.ok(file.includes(createHash('sha256').update(b).digest('hex').slice(0,16)));assert.ok(b.length<readFileSync(join(out,'assets/fonts',name)).length);}
   assert.ok(readFileSync(join(out,'assets/logo-small.webp')).length<readFileSync(join(out,'assets/logo-small.png')).length);

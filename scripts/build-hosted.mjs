@@ -51,7 +51,11 @@ export function buildHosted(site,out,previous){
     // script has already read the URL/storage; preload only the primary face.
     html=html.replace(/<link rel="preload"[^>]*as="font"[^>]*>\s*/g,'');
     const primary='<script data-hosted-only>(function(){var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="anonymous";l.href=document.documentElement.lang==="en"?'+JSON.stringify(fonts['vazirmatn-latin.woff2'])+':'+JSON.stringify(fonts['vazirmatn-arabic.woff2'])+';document.head.appendChild(l)})();</script>';
-    html=html.replace('<link rel="stylesheet" href="'+css+'">','<link rel="stylesheet" href="'+css+'">\n'+primary+(page==='index.html'?'\n<link rel="preload" href="'+fonts['syne-latin.woff2']+'" as="font" type="font/woff2" crossorigin>':''));
+    // The games script is already discovered in the head. Avoid preloading a
+    // font ahead of it; the stylesheet discovers the compact faces itself.
+    // The portfolio script is at the end of the document, so discover it
+    // early alongside the stylesheet rather than waiting for the body parser.
+    if(page==='index.html')html=html.replace('<link rel="stylesheet" href="'+css+'">','<link rel="stylesheet" href="'+css+'">\n<link rel="preload" as="script" href="'+js+'" fetchpriority="high">\n'+primary+'\n<link rel="preload" href="'+fonts['syne-latin.woff2']+'" as="font" type="font/woff2" crossorigin>');
     // The WebP derivative is pixel-identical to the existing PNG. Keep the
     // PNG as the favicon and a fallback for clients without WebP support.
     html=html.replace(/<img\b[^>]*\bsrc="assets\/logo-small\.png"[^>]*>/g,img=>'<picture><source type="image/webp" srcset="assets/logo-small.webp">'+img+'</picture>');
