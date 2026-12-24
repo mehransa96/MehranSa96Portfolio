@@ -4,3 +4,47 @@
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s}}
 
 #board:not(.merge){touch-action:manipulation}
+
+/* Game Zone 2: responsive, low-cost motion that keeps the original GMTec palette. */
+.choices{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.choice{position:relative;border-radius:16px;padding:12px;gap:10px;min-height:78px}
+.choice strong{font-size:15px;line-height:1.4}.choice small{line-height:1.4}
+.choice .num{font-size:10px;align-self:flex-start}
+.choice .symbol{width:46px;height:46px}
+.sky{background:#23424a;color:#ffe19a}
+.cabinet{border-radius:24px;overflow:hidden}
+#board{isolation:isolate}
+.tile,.cell{position:relative;box-shadow:inset 0 1px 0 #ffffff0a}
+.cell[aria-disabled="true"]{cursor:default}
+.cell.matched{opacity:.83}
+#board.bird{display:block;position:relative;width:min(100%,360px);padding:0;overflow:hidden;touch-action:none;cursor:pointer;aspect-ratio:360/440;background:#163b49}
+.flight-scene{width:100%;height:100%;display:block;pointer-events:none}
+.flight-overlay{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:8px;text-align:center;padding:16px;background:#081b26a8;color:#fff;direction:inherit}
+.flight-overlay[hidden],.bird-controls[hidden]{display:none}
+.flight-overlay strong{font-size:clamp(20px,5vw,30px);font-weight:700;color:#fff4cb}
+.flight-overlay span{font-size:14px;color:#e3f5ef}
+.bird-controls{display:flex;justify-content:center;gap:10px;width:min(100%,360px);margin:12px auto 0}
+.bird-controls button{flex:1;font-weight:600}
+.flap-button{background:var(--mint);border-color:var(--mint);color:#12291e}
+button:active:not(:disabled){filter:brightness(.91)}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .choice:hover{transform:translateY(-3px);box-shadow:0 9px 22px #0005}
+  .cell:not([aria-disabled="true"]):hover{transform:scale(.96)}
+}
+@media(prefers-reduced-motion:no-preference){
+  button{transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease,filter .12s ease}
+  .choice:active{transform:scale(.98)}
+  .metrics strong{font-variant-numeric:tabular-nums}
+}
+@media(max-width:860px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){
+  .top{padding-block:12px}.intro{padding:4px 0}.intro h1{margin:8px 0}.intro p:not(.eyebrow){font-size:13px;margin:6px 0}
+  main{padding-top:8px}.choices{gap:8px;margin:12px 0 14px}
+  .choice{min-height:62px;padding:8px;gap:8px;border-radius:12px}
+  .choice .symbol{width:36px;height:36px;font-size:13px}.choice .symbol svg{width:24px;height:24px}
+  .choice strong{font-size:13px}.choice small{font-size:10px}.choice .num{display:none}
+  .cabinet{padding:12px;border-radius:18px}.metrics{margin:12px auto}.game-head p{font-size:12px}
+  #board.bird{max-width:min(100%,calc(65svh * 360 / 440))}
+}
+#board.bird:focus-visible{outline:3px solid #b8ffda;outline-offset:3px}
+.flight-overlay{pointer-events:none}

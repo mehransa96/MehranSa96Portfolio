@@ -29,6 +29,18 @@ jobs:
           node-version: 22
       - name: Test game rules and proxy
         run: npm test
+      - name: Browser regression (desktop and mobile)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8799 --bind 127.0.0.1 --directory site >/tmp/gmtec-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8799/games.html >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/browser.cjs
       - name: Build standalone file
         run: npm run build
       - name: Assemble site

@@ -19,14 +19,20 @@
   }
   function move2048(board,dir){
     if(!['left','right','up','down'].includes(dir))throw Error('Invalid direction');
-    const out=Array(16).fill(0);let points=0;
+    const out=Array(16).fill(0), slides=[];let points=0;
     for(let line=0;line<4;line++){
       const indices=Array.from({length:4},(_,j)=>dir==='left'?line*4+j:dir==='right'?line*4+3-j:dir==='up'?j*4+line:(3-j)*4+line);
-      const vals=indices.map(i=>board[i]).filter(Boolean), merged=[];
-      for(let j=0;j<vals.length;j++){if(vals[j]===vals[j+1]){const n=2*vals[j];merged.push(n);points+=n;j++;}else merged.push(vals[j]);}
-      indices.forEach((idx,j)=>out[idx]=merged[j]||0);
+      const occupied=indices.filter(i=>board[i]);
+      let dest=0;
+      for(let j=0;j<occupied.length;j++){
+        const from=occupied[j], to=indices[dest++], value=board[from];
+        if(j+1<occupied.length&&value===board[occupied[j+1]]){
+          slides.push({from,to},{from:occupied[++j],to});
+          out[to]=value*2; points+=value*2;
+        }else{ slides.push({from,to}); out[to]=value; }
+      }
     }
-    return {board:out,points,changed:out.some((n,i)=>n!==board[i])};
+    return {board:out,points,slides,changed:out.some((n,i)=>n!==board[i])};
   }
   function spawn(board,rng=Math.random){
     const empty=board.map((n,i)=>n===0?i:-1).filter(i=>i!==-1);
@@ -35,6 +41,39 @@
   }
   function canMove(b){return ['left','right','up','down'].some(d=>move2048(b,d).changed)}
   function memoryDeck(rng=Math.random){const a=Array.from({length:16},(_,i)=>i%8);for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-  const api={winner,aiMove,move2048,spawn,canMove,memoryDeck};
+  // Logical coordinates are independent of screen size.
+  const birdRules=Object.freeze({width:360,height:440,ground:408,x:94,radius:12,pipeWidth:58,spacing:203,gravity:920,flap:-300});
+  function newBird(){return {y:birdRules.height*.44,vy:0,pipes:[],score:0,phase:'ready'};}
+  function birdFlap(state,rng=Math.random){
+    if(state.phase==='ready'){
+      state.phase='playing';state.pipes=[birdPipe(370,0,rng),birdPipe(370+birdRules.spacing,0,rng)];
+    }
+    if(state.phase==='playing')state.vy=birdRules.flap;
+  }
+  function birdPipe(x,score,rng){
+    const gap=Math.max(132,166-Math.floor(score/4)*6);
+    return {x,gap,center:45+gap/2+(birdRules.ground-90-gap)*rng(),passed:false};
+  }
+  function stepBird(state,dt,rng=Math.random){
+    if(state.phase!=='playing'||!Number.isFinite(dt)||dt<=0)return;
+    const r=birdRules, total=Math.min(dt,.1);
+    for(let left=total;left>1e-9&&state.phase==='playing';){
+      const h=Math.min(left,1/120); left-=h;
+      const speed=Math.min(210,132+state.score*2.8);
+      state.vy+=r.gravity*h;state.y+=state.vy*h;
+      if(state.y-r.radius<=0||state.y+r.radius>=r.ground){state.y=Math.max(r.radius,Math.min(r.ground-r.radius,state.y));state.phase='over';break;}
+      for(const p of state.pipes){
+        p.x-=speed*h;
+        const overlaps=p.x<r.x+r.radius&&p.x+r.pipeWidth>r.x-r.radius;
+        if(overlaps&&(state.y-r.radius<p.center-p.gap/2||state.y+r.radius>p.center+p.gap/2)){state.phase='over';break;}
+        if(!p.passed&&p.x+r.pipeWidth<=r.x-r.radius){state.score++;p.passed=true;}
+      }
+      if(state.phase==='over')break;
+      if(state.pipes[0].x+r.pipeWidth<0){
+        state.pipes.shift(); state.pipes.push(birdPipe(state.pipes.at(-1).x+r.spacing,state.score,rng));
+      }
+    }
+  }
+  const api={winner,aiMove,move2048,spawn,canMove,memoryDeck,birdRules,newBird,birdFlap,stepBird};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GameEngine=api;
 })(globalThis);

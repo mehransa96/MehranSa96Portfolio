@@ -7,7 +7,7 @@ Single-page bilingual (FA / EN) portfolio with an interactive WebGL particle cor
 | Path | What it is |
 |---|---|
 | `site/` | The website. Plain HTML/CSS/JS, no build step — upload the folder as-is to any static host. |
-| `site/games.html` | Game Zone: 2048, Memory, Tic-Tac-Toe; responsive and bilingual, no sign-in or backend. |
+| `site/games.html` | Game Zone: 2048, Memory, Tic-Tac-Toe, Sky Flight; responsive and bilingual, no sign-in or backend. |
 | `site/js/projects-data.js` | All 19 projects (FA + EN). Edit project content here. |
 | `site/js/main.js` | Project cards and details sheet, language switch, search palette (Ctrl/⌘ + K), architecture map, mobile menu. |
 | `site/js/visuals.js` | Line-art SVG illustration for every project (one motif each) and coloured through CSS. |
