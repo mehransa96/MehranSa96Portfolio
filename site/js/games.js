@@ -10,6 +10,38 @@
     memory:['دو کارت را برگردان و جفت‌های مشابه را با کمترین تعداد حرکت پیدا کن.','Flip two cards at a time and find all pairs in the fewest moves.'],
     ttt:['سه علامت در یک ردیف، ستون یا قطر قرار بده. تو × هستی و حریف کامپیوتر است.','Get three in a row. You are X; the computer plays O.'],
     bird:['با لمس بازی یا کلید فاصله بال بزن و از میان ستون‌ها عبور کن.','Tap the playfield or press Space to fly through the columns.']};
+  const cardColors=['#bda8ff','#8ce5ca','#f8c17f','#ffe68e','#98c5ff','#f7a8c6','#bfe99a','#ffa5a5'];
+  let deltaTimer=0, stageTimer=0;
+  function updateStage(){
+    let state='ready',label=tr('در حال بازی','Now playing');
+    if(game==='ttt'&&phase==='thinking'){state='waiting';label=tr('نوبت حریف','Opponent turn');}
+    else if(game==='ttt'&&!phase){label=tr('نوبت شما · ×','Your turn · X');}
+    else if((game==='memory'&&phase==='won')||(game==='ttt'&&phase==='win')){state='success';label=tr('پیروزی','Victory');}
+    else if((game==='merge'&&phase==='over')||(game==='ttt'&&['lose','draw'].includes(phase))||(game==='bird'&&bird.phase==='over')){state='finished';label=tr('پایان دور','Round complete');}
+    else if(game==='bird'&&paused){state='waiting';label=tr('مکث','Paused');}
+    else if(game==='bird'&&bird.phase==='ready'){label=tr('آماده پرواز','Ready to fly');}
+    else if(game==='bird'){state='playing';label=tr('در حال پرواز','In flight');}
+    $('cabinet').dataset.state=state;
+    $('stage-state').textContent=label;
+    $('stage-hint').textContent={
+      merge:tr('لمس و کشیدن · ↑ ↓ ← →','Swipe · Arrow keys'),
+      memory:tr('دو کارت هم‌شکل','Match two cards'),
+      ttt:tr('سه در یک ردیف','Three in a row'),
+      bird:tr('لمس · Space','Tap · Space')
+    }[game];
+  }
+  function showScoreDelta(points){
+    const el=$('score-delta');
+    clearTimeout(deltaTimer);el.textContent='';
+    if(points>0){
+      el.textContent='+'+points;
+      if(!reduceMotion()){
+        el.getAnimations().forEach(a=>a.cancel());
+        el.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'},{opacity:1,offset:.7},{opacity:0,transform:'translateY(-10px)'}],{duration:560,easing:'ease-out'});
+      }
+      deltaTimer=setTimeout(()=>{el.textContent='';},reduceMotion()?900:560);
+    }
+  }
   function get(k){try{return localStorage.getItem(k)}catch{return null}}
   function set(k,v){try{localStorage.setItem(k,String(v))}catch{}}
   function record(k){const x=Number(get('gm-games:'+k));return Number.isSafeInteger(x)&&x>=0?x:0;}
@@ -26,16 +58,21 @@
     $('language').textContent=locale==='fa'?'EN':'فا';$('language').setAttribute('aria-label',tr('تغییر زبان به انگلیسی','Switch to Persian'));
     document.querySelectorAll('[data-fa][data-en]').forEach(el=>el.textContent=el.dataset[locale]);
     for(const id of ['home','footer-home'])$(id).href='index.html?lang='+locale;
+    document.querySelector('.choices').setAttribute('aria-label',tr('انتخاب بازی','Choose game'));
+    for(const b of document.querySelectorAll('[data-dir]'))b.setAttribute('aria-label',{up:tr('بالا','Up'),down:tr('پایین','Down'),left:tr('چپ','Left'),right:tr('راست','Right')}[b.dataset.dir]);
     set('gm-lang',locale);clearMergeFx();render();updateFocusLabel();
   }
   function newGame(next=game){
-    stopBird();clearMergeFx();clearTimeout(timer);timer=0;undoState=null;game=next;score=0;turns=0;shown=[];matches=new Set();lastWin=false;phase='';start=null;
+    const changed=next!==game;
+    showScoreDelta(0);stopBird();clearMergeFx();clearTimeout(timer);timer=0;undoState=null;game=next;score=0;turns=0;shown=[];matches=new Set();lastWin=false;phase='';start=null;
     if(game==='merge'){board=E.spawn(E.spawn(Array(16).fill(0)));best=record('merge-best');}
     if(game==='memory'){board=E.memoryDeck();best=record('memory-best');}
     if(game==='ttt'){board=Array(9).fill('');wins=record('ttt-wins');streak=record('ttt-draws');best=streak;}
     if(game==='bird'){bird=E.newBird();best=record('bird-best');board=[];paused=false;}
     boardEl.replaceChildren();
     render();
+    clearTimeout(stageTimer);const arena=document.querySelector('.arena');arena.classList.toggle('is-changing',changed&&!reduceMotion());
+    if(changed)stageTimer=setTimeout(()=>arena.classList.remove('is-changing'),210);
   }
   function render(){
     const title={merge:'2048',memory:tr('حافظه','Memory'),ttt:tr('دوز','Tic-Tac-Toe'),bird:tr('پرواز پرنده','Sky Flight')};
@@ -48,7 +85,7 @@
     $('cabinet').dataset.active=game;
     $('undo').hidden=game!=='merge';$('undo').disabled=!undoState;
     $('difficulty-wrap').hidden=game!=='ttt';$('difficulty').value=difficulty;
-    updateProgress();
+    updateProgress();updateStage();
     boardEl.setAttribute('aria-label',title[game]);
     if(game==='bird'||game==='merge')boardEl.tabIndex=0;else boardEl.removeAttribute('tabindex');
     document.querySelectorAll('[data-game]').forEach(b=>{const selected=b.dataset.game===game;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});
@@ -72,7 +109,7 @@
         if(game==='merge'){el.dataset.value=v;el.textContent=v||'';el.classList.toggle('high',v>2048);return;}
         if(game==='memory'){
           const matched=matches.has(i),open=shown.includes(i)||matched;
-          el.querySelector('.card-front').textContent=symbols[v];el.classList.toggle('revealed',open);el.classList.toggle('matched',matched);
+          el.style.setProperty('--card-color',cardColors[v]);el.querySelector('.card-front').textContent=symbols[v];el.classList.toggle('revealed',open);el.classList.toggle('matched',matched);
           el.setAttribute('aria-label',tr('کارت ','Card ')+(i+1)+(open?' '+symbols[v]:''));
           el.setAttribute('aria-disabled',String(matched||shown.includes(i)||shown.length===2||phase==='won'));
         }else{
@@ -133,11 +170,11 @@
     const previous=board.slice(),result=E.move2048(board,dir);if(!result.changed)return;
     clearMergeFx();undoState={board:previous,score,lastWin,phase};board=E.spawn(result.board);
     score+=result.points;if(score>best){best=score;save('merge-best',best)}
-    lastWin=lastWin||board.some(n=>n>=2048);if(!E.canMove(board))phase='over';render();animateMerge(result.slides,previous);
+    lastWin=lastWin||board.some(n=>n>=2048);if(!E.canMove(board))phase='over';render();animateMerge(result.slides,previous);showScoreDelta(result.points);
   }
   function undo(){
     if(game!=='merge'||!undoState)return;
-    clearMergeFx();({board,score,lastWin,phase}=undoState);undoState=null;render();
+    showScoreDelta(0);clearMergeFx();({board,score,lastWin,phase}=undoState);undoState=null;render();
   }
   function flip(i){if(game!=='memory'||phase==='won'||matches.has(i)||shown.includes(i)||shown.length===2)return;phase='';shown.push(i);
     if(shown.length===2){turns++;if(board[shown[0]]===board[shown[1]]){shown.forEach(j=>matches.add(j));shown=[];phase='match';if(matches.size===16){phase='won';if(!best||turns<best){best=turns;save('memory-best',best)}}}else{phase='miss';timer=setTimeout(()=>{shown=[];phase='';timer=0;render()},650);}}
@@ -166,10 +203,10 @@
         <linearGradient id="ground-fill" x2="0%" y2="100%"><stop stop-color="#285c48"/><stop offset="1" stop-color="#102921"/></linearGradient>
       </defs>
       <rect width="360" height="440" fill="url(#sky-bg)"/>
-      <circle cx="279" cy="83" r="33" fill="#f6d08a" opacity=".82"/>
+      <circle cx="279" cy="83" r="47" fill="#f6d08a" opacity=".09"/><circle cx="279" cy="83" r="33" fill="#f6d08a" opacity=".88"/><path d="M23 39h11m-5.5-5.5v11M124 61h8m-4-4v8M213 37h7m-3.5-3.5v7" stroke="#cce4d7" stroke-width="1.5" opacity=".65"/>
       <g class="flight-clouds" fill="#b0d4d7" opacity=".23"><path d="M14 85Q27 65 44 80Q58 56 79 81Q100 74 110 93H9Z"/><path d="M174 137Q185 116 202 131Q225 105 247 136Q266 126 277 145H170Z"/></g>
       <path d="M0 289 63 214 129 298 202 197 289 290 360 223V408H0Z" fill="#21434a"/>
-      <path d="M0 345Q47 282 121 342T250 321T360 339V408H0Z" fill="#24534d"/>
+      <path d="M0 345Q47 282 121 342T250 321T360 339V408H0Z" fill="#24534d"/><path d="M0 385Q40 342 89 379T183 365T274 378T360 355V408H0Z" fill="#193e35"/>
       <g class="flight-pipes"></g>
       <rect y="408" width="360" height="32" fill="url(#ground-fill)"/><path d="M0 409H360" stroke="#8bdfac" stroke-width="3"/>
       <path class="flight-ground" d="M-24 423l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9" stroke="#72d6a7" opacity=".34" stroke-width="3" fill="none"/>
@@ -218,7 +255,7 @@
     $('bird-flap').textContent=bird.phase==='over'?tr('دوباره بازی کن','Play again'):paused?tr('ادامه ↑','Resume ↑'):bird.phase==='ready'?tr('شروع پرواز ↑','Start flight ↑'):tr('بال بزن ↑','Flap ↑');
     $('bird-pause').disabled=bird.phase!=='playing';
     $('bird-pause').textContent=paused?tr('ادامه','Resume'):tr('توقف','Pause');
-    $('status').textContent=status();
+    $('status').textContent=status();updateStage();
   }
   function fly(now){
     frame=0;if(game!=='bird'||paused||bird.phase!=='playing')return;

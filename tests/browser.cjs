@@ -11,6 +11,9 @@ for(const width of [360,768,1440]){
  await page.waitForURL('**/games.html?lang=fa');
  a.equal(await page.locator('html').getAttribute('dir'),'rtl');
  a.equal(await page.locator('.tile').count(),16);
+ a.equal(await page.locator('#stage-state').textContent(),'در حال بازی');
+ a.equal(await page.locator('[data-dir="up"]').getAttribute('aria-label'),'بالا');
+ a.equal(await page.locator('.choice.active').evaluate(el=>getComputedStyle(el).borderColor),'rgb(131, 247, 181)');
  a.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  const before=await page.locator('.tile').evaluateAll(es=>es.map(e=>Number(e.dataset.value)));
  const direction=['left','right','up','down'].find(x=>E.move2048(before,x).changed);
@@ -28,6 +31,7 @@ for(const width of [360,768,1440]){
  const deck=E.memoryDeck(()=>0.3);
  // Full win via known pairs.
  for(let v=0;v<8;v++){const pair=deck.map((n,i)=>n===v?i:-1).filter(i=>i>=0);for(const i of pair)await page.locator('[data-index="'+i+'"]').click();}
+ a.equal(await page.locator('#stage-state').textContent(),'پیروزی');
  a.equal(await page.locator('.matched').count(),16);a.equal(await page.locator('#score').textContent(),'8');a.equal(await page.locator('#best').textContent(),'8');a.match(await page.locator('#progress-label').textContent(),/8 \/ 8/);
  await page.locator('#reset').click();a.equal(await page.locator('.matched').count(),0);a.equal(await page.locator('#best').textContent(),'8');
  // Cancel pending mismatch by switching game.
@@ -42,11 +46,14 @@ for(const width of [360,768,1440]){
  await page.locator('[data-game="bird"]').click();
  a.equal(await page.locator('#game-title').textContent(),'Sky Flight');
  a.equal(await page.locator('#game-index').textContent(),'04 / 04');
+ a.equal(await page.locator('#stage-state').textContent(),'Ready to fly');
+ a.ok(await page.evaluate(()=>{const b=document.querySelector('#board').getBoundingClientRect(),s=document.querySelector('.arena').getBoundingClientRect();return b.left>=s.left&&b.right<=s.right&&b.width>=235;}));
  a.equal(await page.locator('.flight-scene').count(),1);
  a.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  if(width<700)await page.locator('#board').tap();else await page.keyboard.press('Space');
  await page.waitForTimeout(100);
  a.equal(await page.locator('.flight-overlay').isHidden(),true);
+ a.equal(await page.locator('#stage-state').textContent(),'In flight');
  await page.locator('#bird-pause').click();a.equal(await page.locator('.flight-overlay strong').textContent(),'Paused');
  const pos=await page.locator('.flight-bird').getAttribute('transform');
  await page.waitForTimeout(150);a.equal(await page.locator('.flight-bird').getAttribute('transform'),pos);
@@ -69,6 +76,7 @@ a.equal(await narrow.locator('[data-game="bird"]').getAttribute('aria-pressed'),
 a.ok(await narrow.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 await narrow.locator('#focus-mode').click();a.equal(await narrow.locator('.choices').isHidden(),true);
 a.ok(await narrow.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+a.ok(await narrow.locator('#board').evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=235&&r.height>=285&&r.top>=0&&r.bottom<=innerHeight+1;}));
 await narrow.locator('#bird-flap').tap();a.equal(await narrow.locator('.flight-overlay').isHidden(),true);
 await narrow.locator('#bird-pause').tap();a.equal(await narrow.locator('.flight-overlay').isVisible(),true);
 await narrow.screenshot({path:'/tmp/gmtec-bird-320-focus.png',fullPage:true});
