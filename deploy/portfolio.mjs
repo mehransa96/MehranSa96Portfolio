@@ -39,7 +39,15 @@ export default {
     if(cacheKey){
       try{
         const hit=await cache.match(cacheKey);
-        if(hit)return copyResponse(hit,{'X-GMTec-Cache':'HIT'});
+        if(hit){
+          const stored=Number(hit.headers.get('X-GMTec-Stored-At')||0),age=Date.now()-stored;
+          if(stored>0&&age>=0&&age<60000){
+            const remaining=Math.max(1,Math.floor((60000-age)/1000));
+            // Cloudflare's cache layer can rewrite the Browser Cache TTL.
+            // Reassert freshness on the outgoing response, not just at put().
+            return copyResponse(hit,{'Cache-Control':'public, max-age='+remaining,'X-GMTec-Cache':'HIT'});
+          }
+        }
       }catch{/* fail open to the origin; cache is never required for availability */}
     }
     const upstream = new URL('https://mehransa96.github.io/MehranSa96Portfolio/');
@@ -56,7 +64,7 @@ export default {
     const type=response.headers.get('Content-Type')||'';
     const publicResponse=response.status===200&&!response.headers.has('Set-Cookie')&&!/private|no-store/i.test(response.headers.get('Cache-Control')||'');
     if(cacheKey&&publicResponse&&type.includes('text/html')){
-      const page=copyResponse(response,{'Cache-Control':'public, max-age=60','X-GMTec-Cache':'MISS'});
+      const page=copyResponse(response,{'Cache-Control':'public, max-age=60','X-GMTec-Cache':'MISS','X-GMTec-Stored-At':String(Date.now())});
       try{ctx.waitUntil(cache.put(cacheKey,page.clone()).catch(()=>{}));}catch{/* cache unavailable; serve normally */}
       return page;
     }
