@@ -12,6 +12,69 @@
     bird:['با لمس بازی یا کلید فاصله بال بزن و از میان ستون‌ها عبور کن.','Tap the playfield or press Space to fly through the columns.']};
   const cardColors=['#bda8ff','#8ce5ca','#f8c17f','#ffe68e','#98c5ff','#f7a8c6','#bfe99a','#ffa5a5'];
   let deltaTimer=0, stageTimer=0;
+  const sessions=new Map();
+  function showRoundResult(){
+    const result=$('round-result'),line=$('win-line');
+    const winner=game==='ttt'?E.winner(board):null;
+    line.toggleAttribute('hidden',!winner);
+    if(winner){
+      const point=i=>[52+98*(i%3),52+98*Math.floor(i/3)];
+      const [x1,y1]=point(winner[0]),[x2,y2]=point(winner[2]),l=line.firstElementChild;
+      for(const [key,value] of Object.entries({x1,y1,x2,y2}))l.setAttribute(key,value);
+      line.dataset.winner=board[winner[0]];
+    }
+    const data=game==='merge'&&phase==='over'?
+      [tr('پایان بازی','GAME OVER'),tr('امتیاز نهایی','Final score'),String(score),false]:
+      game==='memory'&&phase==='won'?
+      [tr('۸ جفت کامل شد','8 PAIRS COMPLETE'),tr('عالی بود!','Perfect match!'),tr('تعداد حرکت: ','Moves: ')+turns,true]:
+      game==='ttt'&&['win','lose','draw'].includes(phase)?
+      [tr('نتیجه دور','ROUND RESULT'),phase==='win'?tr('تو برنده شدی!','You win!'):phase==='draw'?tr('مساوی!','Draw!'):tr('حریف برنده شد','Opponent wins'),tr('بردهای شما: ','Your wins: ')+wins,phase==='win']:null;
+    const alreadyVisible=!result.hidden;
+    result.hidden=!data;
+    if(data){
+      result.dataset.outcome=data[3]?'win':'end';
+      $('result-kicker').textContent=data[0];$('result-title').textContent=data[1];$('result-detail').textContent=data[2];
+      if(!alreadyVisible&&!reduceMotion())result.animate([{opacity:.5,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});
+    }
+  }
+  function refreshChooser(){
+    for(const b of document.querySelectorAll('[data-game]')){
+      const key=b.dataset.game,selected=key===game,saved=sessions.get(key);
+      const resumable=saved&&(key==='bird'?saved.bird.phase==='playing':key==='merge'?saved.undoState||saved.score>0:key==='memory'?saved.turns>0||saved.shown.length>0:saved.board.some(Boolean));
+      b.classList.toggle('has-session',Boolean(resumable&&!selected));
+      b.classList.toggle('active',selected);
+      b.setAttribute('aria-pressed',String(selected));
+      let badge=b.querySelector('.session-badge');
+      if(!badge){badge=document.createElement('span');badge.className='session-badge';b.append(badge);}
+      badge.hidden=!resumable||selected;badge.textContent=tr('ادامه','Resume');
+    }
+  }
+  function saveRound(){
+    clearTimeout(timer);timer=0;
+    // Settle pending actions before parking: no callbacks from a previous game.
+    if(game==='memory'&&shown.length===2){shown=[];phase='';}
+    if(game==='ttt'&&phase==='thinking'){
+      const k=E.opponentMove(board,difficulty);if(k>=0)board[k]='O';phase='';endTtt();
+    }
+    if(game==='bird'&&bird.phase==='playing')paused=true;
+    sessions.set(game,{board,score,best,turns,wins,shown,matches,lastWin,phase,bird,paused,undoState,difficulty});
+  }
+  function switchGame(next){
+    if(next===game)return;
+    saveRound();
+    const saved=sessions.get(next);
+    if(!saved){newGame(next);return;}
+    sessions.delete(next);
+    showScoreDelta(0);stopBird();clearMergeFx();start=null;game=next;
+    ({board,score,best,turns,wins,shown,matches,lastWin,phase,bird,paused,undoState,difficulty}=saved);
+    // Keep the user's selected opponent level even when other rounds were active.
+    const savedLevel=get('gm-games:ttt-difficulty');if(['easy','normal','expert'].includes(savedLevel))difficulty=savedLevel;
+    boardEl.replaceChildren();render();animateStage();
+  }
+  function animateStage(){
+    clearTimeout(stageTimer);const arena=document.querySelector('.arena');arena.classList.remove('is-changing');
+    if(!reduceMotion()){arena.classList.add('is-changing');stageTimer=setTimeout(()=>arena.classList.remove('is-changing'),210);}
+  }
   function updateStage(){
     let state='ready',label=tr('در حال بازی','Now playing');
     if(game==='ttt'&&phase==='thinking'){state='waiting';label=tr('نوبت حریف','Opponent turn');}
@@ -71,8 +134,7 @@
     if(game==='bird'){bird=E.newBird();best=record('bird-best');board=[];paused=false;}
     boardEl.replaceChildren();
     render();
-    clearTimeout(stageTimer);const arena=document.querySelector('.arena');arena.classList.toggle('is-changing',changed&&!reduceMotion());
-    if(changed)stageTimer=setTimeout(()=>arena.classList.remove('is-changing'),210);
+    if(changed)animateStage();
   }
   function render(){
     const title={merge:'2048',memory:tr('حافظه','Memory'),ttt:tr('دوز','Tic-Tac-Toe'),bird:tr('پرواز پرنده','Sky Flight')};
@@ -85,10 +147,11 @@
     $('cabinet').dataset.active=game;
     $('undo').hidden=game!=='merge';$('undo').disabled=!undoState;
     $('difficulty-wrap').hidden=game!=='ttt';$('difficulty').value=difficulty;
+    $('game-tools').hidden=!['merge','ttt'].includes(game);
     updateProgress();updateStage();
     boardEl.setAttribute('aria-label',title[game]);
     if(game==='bird'||game==='merge')boardEl.tabIndex=0;else boardEl.removeAttribute('tabindex');
-    document.querySelectorAll('[data-game]').forEach(b=>{const selected=b.dataset.game===game;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});
+    refreshChooser();
     if(game==='bird'){
       if(!birdNodes)mountBird();
       paintBird(); updateBirdControls();
@@ -119,7 +182,7 @@
         if(game==='ttt'&&text!==el.textContent&&el.textContent&&!reduceMotion())el.animate([{transform:'scale(.92)',opacity:.7},{transform:'scale(1)',opacity:1}],{duration:160,easing:'ease-out'});
       });
     }
-    $('status').textContent=status();
+    $('status').textContent=status();showRoundResult();
   }
   function updateProgress(){
     let value=0,label='';
@@ -248,7 +311,7 @@
     if(!overlay.hidden){
       overlay.children[0].textContent=bird.phase==='over'?tr('پایان پرواز','Flight over'):paused?tr('مکث','Paused'):tr('آماده‌ای؟','Ready to fly?');
       overlay.children[1].hidden=bird.phase!=='over';overlay.children[1].textContent=score;
-      overlay.children[2].textContent=bird.phase==='over'?tr('ضربه بزن تا دوباره شروع کنی','Tap to try again'):paused?tr('برای ادامه ضربه بزن','Tap to resume'):tr('لمس، کلیک یا Space','Tap, click or Space');
+      overlay.children[2].textContent=bird.phase==='over'?tr('رکورد: ','Best: ')+best+' · '+tr('دوباره بازی کن','Try again'):paused?tr('برای ادامه ضربه بزن','Tap to resume'):tr('لمس، کلیک یا Space','Tap, click or Space');
     }
   }
   function updateBirdControls(){
@@ -281,23 +344,26 @@
   function updateFocusLabel(){
     const on=document.body.classList.contains('focus-mode');
     $('focus-mode').setAttribute('aria-pressed',String(on));
-    $('focus-mode').textContent=on?tr('خروج از تمرکز','Exit focus'):tr('حالت تمرکز','Focus mode');
+    $('focus-label').textContent=on?tr('خروج از تمرکز','Exit focus'):tr('حالت تمرکز','Focus mode');
   }
   function focusMode(){
     if(game==='bird'&&bird.phase==='playing'&&!paused)togglePause();
     document.body.classList.toggle('focus-mode');updateFocusLabel();
-    $('cabinet').scrollIntoView({block:'start',behavior:reduceMotion()?'instant':'smooth'});
+    // Focus mode should not begin halfway down the page; keep the header action reachable.
+    if(document.body.classList.contains('focus-mode'))window.scrollTo({top:0,behavior:'instant'});
+    else $('cabinet').scrollIntoView({block:'start',behavior:reduceMotion()?'instant':'smooth'});
   }
   function ensureBoardVisible(){
     const rect=boardEl.getBoundingClientRect();
     if(rect.bottom>innerHeight-12||rect.top<0)$('cabinet').scrollIntoView({block:'start',behavior:reduceMotion()?'instant':'smooth'});
   }
   document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>{
-    if(game!==b.dataset.game)newGame(b.dataset.game);
+    if(game!==b.dataset.game)switchGame(b.dataset.game);
     if(game==='bird'||game==='merge')boardEl.focus({preventScroll:true});
     ensureBoardVisible();
   }));
   $('reset').addEventListener('click',()=>newGame());
+  $('replay').addEventListener('click',()=>{newGame();if(game==='merge')boardEl.focus({preventScroll:true});else boardEl.querySelector('.cell')?.focus({preventScroll:true});});
   $('undo').addEventListener('click',undo);
   $('focus-mode').addEventListener('click',focusMode);
   $('difficulty').addEventListener('change',e=>{difficulty=e.target.value;set('gm-games:ttt-difficulty',difficulty);newGame('ttt');});
@@ -311,6 +377,12 @@
     if(game==='bird'&&e.key.toLowerCase()==='p'&&!e.repeat){togglePause();return;}
     const dir={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];
     if(game==='merge'&&dir){e.preventDefault();move(dir)}
+    if((game==='memory'||game==='ttt')&&dir&&e.target.closest?.('#board .cell')){
+      const i=Number(e.target.dataset.index),cols=game==='memory'?4:3;
+      const row=Math.floor(i/cols),col=i%cols;
+      const offset={left:col>0?-1:0,right:col<cols-1?1:0,up:row>0?-cols:0,down:row<cols-1?cols:0}[dir];
+      e.preventDefault();boardEl.children[i+offset]?.focus({preventScroll:true});
+    }
     if(game==='bird'&&(e.code==='Space'||e.key==='ArrowUp')&&!e.repeat){
       if(e.code==='Space'&&e.target.closest?.('button,a'))return;
       e.preventDefault();flap();

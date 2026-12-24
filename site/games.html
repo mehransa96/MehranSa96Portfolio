@@ -11,9 +11,9 @@
 (function(){try{var q=new URLSearchParams(location.search).get('lang'),l=q||localStorage.getItem('gm-lang');if(l==='en'||l==='fa'){document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}}catch(e){}})();
 </script>
 <link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="css/games.css?v=4">
+<link rel="stylesheet" href="css/games.css?v=5">
 <script src="js/game-engine.js?v=3" defer></script>
-<script src="js/games.js?v=4" defer></script>
+<script src="js/games.js?v=5" defer></script>
 </head>
 <body>
 <header class="top"><a class="brand" id="home" href="index.html"><img src="assets/logo-small.png" alt="" width="40" height="26"> GMTec <span data-fa="پورتفولیو" data-en="Portfolio">پورتفولیو</span></a>
@@ -32,9 +32,8 @@
 <button type="button" class="choice" data-game="bird" aria-pressed="false"><span class="symbol sky" aria-hidden="true"><svg viewBox="0 0 40 40" width="32" height="32"><path d="M5 22 12 14Q22 4 29 16L37 20 29 24Q22 36 10 28Z" fill="#ffdd84"/><path d="M6 21Q18 14 22 25Q12 31 6 21" fill="#f6a34f"/><circle cx="26" cy="17" r="2" fill="#172a30"/></svg></span><span><strong data-fa="پرواز پرنده" data-en="Sky Flight">پرواز پرنده</strong><small data-fa="عبور از ستون‌ها" data-en="Dodge the columns">عبور از ستون‌ها</small></span><span class="num">04</span></button>
 </nav>
 <section class="cabinet" id="cabinet" aria-labelledby="game-title">
-<div class="game-head"><div><p class="eyebrow" id="game-index">01 / 04</p><h2 id="game-title">2048</h2><p id="instructions"></p></div><button id="reset" class="reset" type="button" data-fa="شروع دوباره" data-en="New game">شروع دوباره</button></div>
-<div class="game-tools">
-  <button id="focus-mode" type="button" aria-pressed="false" data-fa="حالت تمرکز" data-en="Focus mode">حالت تمرکز</button>
+<div class="game-head"><div><p class="eyebrow" id="game-index">01 / 04</p><h2 id="game-title">2048</h2><p id="instructions"></p></div><div class="head-actions"><button id="focus-mode" class="focus-action" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span id="focus-label">حالت تمرکز</span></button><button id="reset" class="reset" type="button"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.3 5.7M4 12V5m0 7h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-fa="شروع دوباره" data-en="New game">شروع دوباره</span></button></div></div>
+<div class="game-tools" id="game-tools">
   <button id="undo" type="button" disabled data-fa="برگردان حرکت" data-en="Undo move">برگردان حرکت</button>
   <label id="difficulty-wrap" hidden><span data-fa="سطح حریف" data-en="Opponent">سطح حریف</span>
     <select id="difficulty"><option value="easy" data-fa="آسان" data-en="Easy">آسان</option><option value="normal" data-fa="متعادل" data-en="Balanced">متعادل</option><option value="expert" data-fa="حرفه‌ای" data-en="Expert">حرفه‌ای</option></select>
@@ -42,15 +41,16 @@
 </div>
 <div class="metrics"><div class="current-metric"><span id="score-label"></span><strong id="score">0</strong><span id="score-delta" class="score-delta" aria-hidden="true"></span></div><div class="record-metric"><span id="best-label"></span><strong id="best">0</strong></div></div>
 <div class="game-progress" id="game-progress"><span id="progress-label"></span><div class="progress-track" aria-hidden="true"><div id="progress-fill"></div></div></div>
-<div class="arena"><div class="stage-bar"><span class="stage-label"><span class="stage-dot" aria-hidden="true"></span><span id="stage-state"></span></span><span id="stage-hint"></span></div><div class="playfield"><div id="board" role="group" aria-label="Game board" dir="ltr"></div>
+<div class="arena"><div class="stage-bar"><span class="stage-label"><span class="stage-dot" aria-hidden="true"></span><span id="stage-state"></span></span><span id="stage-hint"></span></div><div class="playfield"><div class="board-shell"><div id="board" role="group" aria-label="Game board" dir="ltr"></div><svg id="win-line" class="win-line" viewBox="0 0 300 300" aria-hidden="true" hidden><line x1="0" y1="0" x2="0" y2="0" pathLength="1"/></svg></div>
 <div id="controls" class="controls" dir="ltr"><button data-dir="up" aria-label="Up">↑</button><div><button data-dir="left" aria-label="Left">←</button><button data-dir="down" aria-label="Down">↓</button><button data-dir="right" aria-label="Right">→</button></div></div></div>
+<div class="round-result" id="round-result" hidden><div class="result-copy"><span class="result-kicker" id="result-kicker"></span><strong id="result-title"></strong><span id="result-detail"></span></div><button id="replay" type="button" data-fa="یک دور دیگر" data-en="Play again">یک دور دیگر</button></div>
 <div id="bird-controls" class="bird-controls" hidden>
 <button id="bird-flap" type="button" class="flap-button" data-fa="بال بزن ↑" data-en="Flap ↑">بال بزن ↑</button>
 <button id="bird-pause" type="button" disabled data-fa="توقف" data-en="Pause">توقف</button>
 </div>
 </div>
 <div class="game-feedback"><p id="status" role="status" aria-live="polite"></p>
-<p class="footnote" data-fa="رکوردها فقط در همین مرورگر ذخیره می‌شوند." data-en="Personal bests are saved only in this browser.">رکوردها فقط در همین مرورگر ذخیره می‌شوند.</p></div>
+<p class="footnote" data-fa="رکوردها در همین مرورگر ذخیره می‌شوند؛ جابه‌جایی بین بازی‌ها دور جاری را حفظ می‌کند." data-en="Bests stay in this browser; switching games keeps your current round.">رکوردها در همین مرورگر ذخیره می‌شوند؛ جابه‌جایی بین بازی‌ها دور جاری را حفظ می‌کند.</p></div>
 </section>
 </main>
 <footer><span>GMTec · PLAY LAB</span><a href="index.html" id="footer-home" data-fa="بازگشت به پورتفولیو" data-en="Back to portfolio">بازگشت به پورتفولیو</a></footer>

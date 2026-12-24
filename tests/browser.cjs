@@ -19,6 +19,10 @@ for(const width of [360,768,1440]){
  const direction=['left','right','up','down'].find(x=>E.move2048(before,x).changed);
  if(width<700){await page.locator('[data-dir="'+direction+'"]').click();}else await page.keyboard.press({left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'}[direction]);
  const after=await page.locator('.tile').evaluateAll(es=>es.map(e=>Number(e.dataset.value)));a.notDeepEqual(after,before);
+ await page.locator('[data-game="memory"]').click();
+ a.equal(await page.locator('[data-game="merge"] .session-badge').isVisible(),true);
+ await page.locator('[data-game="merge"]').click();
+ a.deepEqual(await page.locator('.tile').evaluateAll(es=>es.map(e=>Number(e.dataset.value))),after);
  await page.locator('#undo').click();
  a.deepEqual(await page.locator('.tile').evaluateAll(es=>es.map(e=>Number(e.dataset.value))),before);
  a.equal(await page.locator('#undo').isEnabled(),false);
@@ -33,7 +37,8 @@ for(const width of [360,768,1440]){
  for(let v=0;v<8;v++){const pair=deck.map((n,i)=>n===v?i:-1).filter(i=>i>=0);for(const i of pair)await page.locator('[data-index="'+i+'"]').click();}
  a.equal(await page.locator('#stage-state').textContent(),'پیروزی');
  a.equal(await page.locator('.matched').count(),16);a.equal(await page.locator('#score').textContent(),'8');a.equal(await page.locator('#best').textContent(),'8');a.match(await page.locator('#progress-label').textContent(),/8 \/ 8/);
- await page.locator('#reset').click();a.equal(await page.locator('.matched').count(),0);a.equal(await page.locator('#best').textContent(),'8');
+ a.equal(await page.locator('#round-result').isVisible(),true);a.match(await page.locator('#result-detail').textContent(),/8/);
+ await page.locator('#replay').click();a.equal(await page.locator('#round-result').isHidden(),true);a.equal(await page.locator('.matched').count(),0);a.equal(await page.locator('#best').textContent(),'8');
  // Cancel pending mismatch by switching game.
  const other=deck.findIndex(v=>v!==deck[0]);await page.locator('[data-index="0"]').click();await page.locator('[data-index="'+other+'"]').click();
  await page.locator('[data-game="ttt"]').click();
@@ -42,6 +47,19 @@ for(const width of [360,768,1440]){
  await page.locator('.cell[data-mark="O"]').waitFor({state:'visible'});
  a.equal(await page.locator('.cell').allTextContents().then(v=>v.filter(Boolean).length),2);await page.waitForTimeout(800);
  a.equal(await page.locator('.cell').count(),9);
+ const tttRound=await page.locator('.cell').allTextContents();
+ await page.locator('[data-game="memory"]').click();a.equal(await page.locator('#score').textContent(),'1');a.equal(await page.locator('.revealed').count(),0);
+ await page.locator('[data-game="ttt"]').click();a.deepEqual(await page.locator('.cell').allTextContents(),tttRound);
+ await page.locator('[data-index="0"]').focus();await page.keyboard.press('ArrowRight');a.equal(await page.evaluate(()=>document.activeElement.dataset.index),'1');
+ for(let i=0;i<5;i++){
+   if(await page.locator('#round-result').isVisible())break;
+   const empty=page.locator('.cell[data-mark=""]:not([aria-disabled="true"])').first();
+   if(!await empty.count())break;
+   await empty.click();await page.waitForFunction(()=>document.querySelector('#cabinet').dataset.state!=='waiting');
+ }
+ a.equal(await page.locator('#round-result').isVisible(),true);
+ a.equal(await page.locator('#win-line').isVisible(),await page.locator('.cell.win').count()===3);
+ await page.locator('#replay').click();a.equal(await page.locator('.cell[data-mark=""]').count(),9);
  await page.locator('#language').click();a.equal(await page.locator('html').getAttribute('dir'),'ltr');a.equal(await page.locator('#game-title').textContent(),'Tic-Tac-Toe');
  await page.locator('[data-game="bird"]').click();
  a.equal(await page.locator('#game-title').textContent(),'Sky Flight');
@@ -56,6 +74,8 @@ for(const width of [360,768,1440]){
  a.equal(await page.locator('#stage-state').textContent(),'In flight');
  await page.locator('#bird-pause').click();a.equal(await page.locator('.flight-overlay strong').textContent(),'Paused');
  const pos=await page.locator('.flight-bird').getAttribute('transform');
+ await page.locator('[data-game="merge"]').click();a.equal(await page.locator('[data-game="bird"] .session-badge').isVisible(),true);
+ await page.locator('[data-game="bird"]').click();a.equal(await page.locator('.flight-overlay strong').textContent(),'Paused');
  await page.waitForTimeout(150);a.equal(await page.locator('.flight-bird').getAttribute('transform'),pos);
  await page.locator('#bird-pause').click();a.equal(await page.locator('.flight-overlay').isHidden(),true);
  await page.waitForTimeout(1600);a.equal(await page.locator('.flight-overlay strong').textContent(),'Flight over');
