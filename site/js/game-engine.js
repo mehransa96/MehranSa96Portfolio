@@ -17,6 +17,21 @@
     for(const i of [4,0,2,6,8,1,3,5,7]){if(b[i])continue;const copy=b.slice();copy[i]='O';const score=evaluate(copy,'X',0);if(score>best){best=score;move=i;}}
     return move;
   }
+  // Casual play makes mistakes; expert mode preserves the exhaustive solver.
+  function opponentMove(board,mode='expert',rng=Math.random){
+    if(winner(board)||board.every(Boolean))return -1;
+    const empty=board.map((v,i)=>v?-1:i).filter(i=>i>=0);
+    const pick=()=>empty[Math.min(empty.length-1,Math.floor(rng()*empty.length))];
+    if(mode==='easy'&&rng()<.62)return pick();
+    if(mode==='normal'){
+      const win=empty.find(i=>{const copy=board.slice();copy[i]='O';return !!winner(copy);});
+      if(win!==undefined)return win;
+      const block=empty.find(i=>{const copy=board.slice();copy[i]='X';return !!winner(copy);});
+      if(block!==undefined)return block;
+      if(rng()<.48)return pick();
+    }
+    return aiMove(board);
+  }
   function move2048(board,dir){
     if(!['left','right','up','down'].includes(dir))throw Error('Invalid direction');
     const out=Array(16).fill(0), slides=[];let points=0;
@@ -43,7 +58,7 @@
   function memoryDeck(rng=Math.random){const a=Array.from({length:16},(_,i)=>i%8);for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
   // Logical coordinates are independent of screen size.
   const birdRules=Object.freeze({width:360,height:440,ground:408,x:94,radius:12,pipeWidth:58,spacing:203,gravity:920,flap:-300});
-  function newBird(){return {y:birdRules.height*.44,vy:0,pipes:[],score:0,phase:'ready'};}
+  function newBird(){return {y:birdRules.height*.44,vy:0,pipes:[],score:0,distance:0,phase:'ready'};}
   function birdFlap(state,rng=Math.random){
     if(state.phase==='ready'){
       state.phase='playing';state.pipes=[birdPipe(370,0,rng),birdPipe(370+birdRules.spacing,0,rng)];
@@ -60,7 +75,7 @@
     for(let left=total;left>1e-9&&state.phase==='playing';){
       const h=Math.min(left,1/120); left-=h;
       const speed=Math.min(210,132+state.score*2.8);
-      state.vy+=r.gravity*h;state.y+=state.vy*h;
+      state.vy+=r.gravity*h;state.y+=state.vy*h;state.distance+=speed*h;
       if(state.y-r.radius<=0||state.y+r.radius>=r.ground){state.y=Math.max(r.radius,Math.min(r.ground-r.radius,state.y));state.phase='over';break;}
       for(const p of state.pipes){
         p.x-=speed*h;
@@ -74,6 +89,6 @@
       }
     }
   }
-  const api={winner,aiMove,move2048,spawn,canMove,memoryDeck,birdRules,newBird,birdFlap,stepBird};
+  const api={winner,aiMove,opponentMove,move2048,spawn,canMove,memoryDeck,birdRules,newBird,birdFlap,stepBird};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GameEngine=api;
 })(globalThis);

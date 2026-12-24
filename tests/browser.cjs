@@ -16,15 +16,27 @@ for(const width of [360,768,1440]){
  const direction=['left','right','up','down'].find(x=>E.move2048(before,x).changed);
  if(width<700){await page.locator('[data-dir="'+direction+'"]').click();}else await page.keyboard.press({left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'}[direction]);
  const after=await page.locator('.tile').evaluateAll(es=>es.map(e=>Number(e.dataset.value)));a.notDeepEqual(after,before);
+ await page.locator('#undo').click();
+ a.deepEqual(await page.locator('.tile').evaluateAll(es=>es.map(e=>Number(e.dataset.value))),before);
+ a.equal(await page.locator('#undo').isEnabled(),false);
+ await page.locator('#focus-mode').click();a.equal(await page.locator('.choices').isHidden(),true);
+ a.equal(await page.locator('#focus-mode').getAttribute('aria-pressed'),'true');
+ await page.keyboard.press('Escape');a.equal(await page.locator('.choices').isVisible(),true);
+ a.equal(await page.locator('#focus-mode').getAttribute('aria-pressed'),'false');
+
  await page.locator('[data-game="memory"]').click();
  const deck=E.memoryDeck(()=>0.3);
  // Full win via known pairs.
  for(let v=0;v<8;v++){const pair=deck.map((n,i)=>n===v?i:-1).filter(i=>i>=0);for(const i of pair)await page.locator('[data-index="'+i+'"]').click();}
- a.equal(await page.locator('.matched').count(),16);a.equal(await page.locator('#score').textContent(),'8');a.equal(await page.locator('#best').textContent(),'8');
+ a.equal(await page.locator('.matched').count(),16);a.equal(await page.locator('#score').textContent(),'8');a.equal(await page.locator('#best').textContent(),'8');a.match(await page.locator('#progress-label').textContent(),/8 \/ 8/);
  await page.locator('#reset').click();a.equal(await page.locator('.matched').count(),0);a.equal(await page.locator('#best').textContent(),'8');
  // Cancel pending mismatch by switching game.
  const other=deck.findIndex(v=>v!==deck[0]);await page.locator('[data-index="0"]').click();await page.locator('[data-index="'+other+'"]').click();
- await page.locator('[data-game="ttt"]').click();await page.locator('[data-index="0"]').click();a.equal(await page.locator('.cell').count(),9);a.equal(await page.locator('.cell').allTextContents().then(v=>v.filter(Boolean).length),2);await page.waitForTimeout(800);
+ await page.locator('[data-game="ttt"]').click();
+ await page.locator('#difficulty').selectOption('expert');a.equal(await page.locator('#difficulty').inputValue(),'expert');
+ await page.locator('[data-index="0"]').click();a.equal(await page.locator('.cell').count(),9);
+ await page.locator('.cell[data-mark="O"]').waitFor({state:'visible'});
+ a.equal(await page.locator('.cell').allTextContents().then(v=>v.filter(Boolean).length),2);await page.waitForTimeout(800);
  a.equal(await page.locator('.cell').count(),9);
  await page.locator('#language').click();a.equal(await page.locator('html').getAttribute('dir'),'ltr');a.equal(await page.locator('#game-title').textContent(),'Tic-Tac-Toe');
  await page.locator('[data-game="bird"]').click();
@@ -42,10 +54,24 @@ for(const width of [360,768,1440]){
  await page.waitForTimeout(1600);a.equal(await page.locator('.flight-overlay strong').textContent(),'Flight over');
  await page.locator('#bird-flap').click();a.equal(await page.locator('.flight-overlay').isHidden(),true);
  await page.locator('#reset').click();a.equal(await page.locator('.flight-overlay strong').textContent(),'Ready to fly?');
+ a.equal(await page.locator('#undo').isHidden(),true);
+ await page.locator('#focus-mode').click();a.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.locator('#focus-mode').click();
  await page.screenshot({path:'/tmp/gmtec-bird-'+width+'.png',fullPage:true});
  await page.locator('[data-game="merge"]').click();
  if(width===360||width===1440)await page.screenshot({path:'/tmp/gmtec-games-'+width+'.png',fullPage:true});
  await page.locator('#footer-home').click();await page.waitForURL('**/index.html?lang=en');a.equal(await page.locator('html').getAttribute('lang'),'en');await page.close();console.log('PASS viewport',width);
 }
+const narrow=await browser.newPage({viewport:{width:320,height:720},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+narrow.on('pageerror',e=>errors.push(e.message));
+await narrow.goto(base+'/games.html?lang=fa&game=bird');
+a.equal(await narrow.locator('[data-game="bird"]').getAttribute('aria-pressed'),'true');
+a.ok(await narrow.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+await narrow.locator('#focus-mode').click();a.equal(await narrow.locator('.choices').isHidden(),true);
+a.ok(await narrow.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+await narrow.locator('#bird-flap').tap();a.equal(await narrow.locator('.flight-overlay').isHidden(),true);
+await narrow.locator('#bird-pause').tap();a.equal(await narrow.locator('.flight-overlay').isVisible(),true);
+await narrow.screenshot({path:'/tmp/gmtec-bird-320-focus.png',fullPage:true});
+await narrow.close();console.log('PASS viewport 320 / reduced motion / focus mode');
 await browser.close();a.deepEqual(errors,[]);console.log('PASS browser console errors: 0');
 })().catch(e=>{console.error(e);process.exit(1)});

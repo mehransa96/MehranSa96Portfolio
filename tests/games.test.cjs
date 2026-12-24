@@ -41,3 +41,17 @@ test('bird spawns a replacement column at safe spacing',()=>{
   a.ok(Math.abs(b.pipes[1].x-b.pipes[0].x-E.birdRules.spacing)<1e-6);
   a.ok(b.pipes[1].center+b.pipes[1].gap/2<=E.birdRules.ground-45);
 });
+test('opponent difficulty preserves legal moves, terminal boards, tactical win and block',()=>{
+  const board=['X','X','','','O','','','',''];
+  for(const mode of ['easy','normal','expert']){
+    for(const value of [0,.49,.99]){const i=E.opponentMove(board,mode,()=>value);a.ok(i>=0&&!board[i]);}
+    a.equal(E.opponentMove(['X','X','X','','','','','',''],mode),-1);
+  }
+  a.equal(E.opponentMove(board,'normal',()=>0),2);
+  a.equal(E.opponentMove(['O','O','','X','X','','','','X'],'normal',()=>0),2);
+});
+test('bird distance advances only during simulation and remains independent of render',()=>{
+  const b=E.newBird();a.equal(b.distance,0);E.stepBird(b,.05);a.equal(b.distance,0);
+  E.birdFlap(b,()=>.5);E.stepBird(b,.05);a.ok(b.distance>0);
+  const d=b.distance;b.phase='over';E.stepBird(b,.05);a.equal(b.distance,d);
+});

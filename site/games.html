@@ -8,9 +8,9 @@
 <title>Game Zone | GMTec</title>
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="css/games.css?v=2">
-<script src="js/game-engine.js?v=2" defer></script>
-<script src="js/games.js?v=2" defer></script>
+<link rel="stylesheet" href="css/games.css?v=3">
+<script src="js/game-engine.js?v=3" defer></script>
+<script src="js/games.js?v=3" defer></script>
 </head>
 <body>
 <header class="top"><a class="brand" id="home" href="index.html"><img src="assets/logo.png" alt="" width="40" height="26"> GMTec <span data-fa="پورتفولیو" data-en="Portfolio">پورتفولیو</span></a>
@@ -27,17 +27,26 @@
 <button type="button" class="choice" data-game="ttt" aria-pressed="false"><span class="symbol orange">×○</span><span><strong data-fa="دوز" data-en="Tic-Tac-Toe">دوز</strong><small data-fa="رقابت با کامپیوتر" data-en="Play the computer">رقابت با کامپیوتر</small></span><span class="num">03</span></button>
 <button type="button" class="choice" data-game="bird" aria-pressed="false"><span class="symbol sky" aria-hidden="true"><svg viewBox="0 0 40 40" width="32" height="32"><path d="M5 22 12 14Q22 4 29 16L37 20 29 24Q22 36 10 28Z" fill="#ffdd84"/><path d="M6 21Q18 14 22 25Q12 31 6 21" fill="#f6a34f"/><circle cx="26" cy="17" r="2" fill="#172a30"/></svg></span><span><strong data-fa="پرواز پرنده" data-en="Sky Flight">پرواز پرنده</strong><small data-fa="عبور از ستون‌ها" data-en="Dodge the columns">عبور از ستون‌ها</small></span><span class="num">04</span></button>
 </nav>
-<section class="cabinet" aria-labelledby="game-title">
+<section class="cabinet" id="cabinet" aria-labelledby="game-title">
 <div class="game-head"><div><p class="eyebrow" id="game-index">01 / 04</p><h2 id="game-title">2048</h2><p id="instructions"></p></div><button id="reset" class="reset" type="button" data-fa="شروع دوباره" data-en="New game">شروع دوباره</button></div>
+<div class="game-tools">
+  <button id="focus-mode" type="button" aria-pressed="false" data-fa="حالت تمرکز" data-en="Focus mode">حالت تمرکز</button>
+  <button id="undo" type="button" disabled data-fa="برگردان حرکت" data-en="Undo move">برگردان حرکت</button>
+  <label id="difficulty-wrap" hidden><span data-fa="سطح حریف" data-en="Opponent">سطح حریف</span>
+    <select id="difficulty"><option value="easy" data-fa="آسان" data-en="Easy">آسان</option><option value="normal" data-fa="متعادل" data-en="Balanced">متعادل</option><option value="expert" data-fa="حرفه‌ای" data-en="Expert">حرفه‌ای</option></select>
+  </label>
+</div>
 <div class="metrics"><div><span id="score-label"></span><strong id="score">0</strong></div><div><span id="best-label"></span><strong id="best">0</strong></div></div>
-<div class="playfield"><div id="board" role="group" aria-label="Game board" dir="ltr"></div>
+<div class="game-progress" id="game-progress"><span id="progress-label"></span><div class="progress-track" aria-hidden="true"><div id="progress-fill"></div></div></div>
+<div class="arena"><div class="playfield"><div id="board" role="group" aria-label="Game board" dir="ltr"></div>
 <div id="controls" class="controls" dir="ltr"><button data-dir="up" aria-label="Up">↑</button><div><button data-dir="left" aria-label="Left">←</button><button data-dir="down" aria-label="Down">↓</button><button data-dir="right" aria-label="Right">→</button></div></div></div>
 <div id="bird-controls" class="bird-controls" hidden>
 <button id="bird-flap" type="button" class="flap-button" data-fa="بال بزن ↑" data-en="Flap ↑">بال بزن ↑</button>
 <button id="bird-pause" type="button" disabled data-fa="توقف" data-en="Pause">توقف</button>
 </div>
-<p id="status" role="status" aria-live="polite"></p>
-<p class="footnote" data-fa="رکوردها فقط در همین مرورگر ذخیره می‌شوند." data-en="Personal bests are saved only in this browser.">رکوردها فقط در همین مرورگر ذخیره می‌شوند.</p>
+</div>
+<div class="game-feedback"><p id="status" role="status" aria-live="polite"></p>
+<p class="footnote" data-fa="رکوردها فقط در همین مرورگر ذخیره می‌شوند." data-en="Personal bests are saved only in this browser.">رکوردها فقط در همین مرورگر ذخیره می‌شوند.</p></div>
 </section>
 </main>
 <footer><span>GMTec · PLAY LAB</span><a href="index.html" id="footer-home" data-fa="بازگشت به پورتفولیو" data-en="Back to portfolio">بازگشت به پورتفولیو</a></footer>

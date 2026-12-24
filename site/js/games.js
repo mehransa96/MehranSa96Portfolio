@@ -1,8 +1,10 @@
 (() => {
   'use strict';
   const E=window.GameEngine, $=id=>document.getElementById(id), boardEl=$('board'), symbols=['◆','●','▲','★','■','✚','☀','♥'];
-  let locale='fa', game='merge', board=[], score=0, best=0, turns=0, wins=0, shown=[], matches=new Set(), timer=0, start=null, lastWin=false, phase='', streak=0, bird=null, frame=0, lastFrame=0, birdNodes=null, paused=false;
+  let locale='fa', game='merge', board=[], score=0, best=0, turns=0, wins=0, shown=[], matches=new Set(), timer=0, start=null, lastWin=false, phase='', streak=0, bird=null, frame=0, lastFrame=0, birdNodes=null, paused=false, undoState=null, mergeLayer=null, difficulty='normal';
   const tr=(fa,en)=>locale==='fa'?fa:en;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const reduceMotion=()=>motion.matches;
   const descriptions={
     merge:['با کلیدهای جهت‌دار، دکمه‌ها یا کشیدن انگشت، کاشی‌های یکسان را ترکیب کن.','Use arrow keys, buttons or swipe to merge matching tiles.'],
     memory:['دو کارت را برگردان و جفت‌های مشابه را با کمترین تعداد حرکت پیدا کن.','Flip two cards at a time and find all pairs in the fewest moves.'],
@@ -16,6 +18,7 @@
     if(game==='merge')return phase==='over'?tr('حرکت دیگری نمانده؛ دوباره تلاش کن.','No moves left. Try again.'):lastWin?tr('به 2048 رسیدی! ادامه بده.','2048 reached! Keep going.'):tr('هر حرکت، یک کاشی تازه.','Every valid move adds a new tile.');
     if(game==='memory')return phase==='won'?tr('آفرین! همهٔ جفت‌ها پیدا شدند.','Great! All pairs found.'):phase==='match'?tr('جفت درست!','A match!'):phase==='miss'?tr('یک بار دیگر امتحان کن.','Try another pair.'):tr('دو کارت را انتخاب کن.','Pick two cards.');
     if(game==='bird')return bird.phase==='over'?tr('پایان پرواز! دوباره امتحان کن.','Flight over! Try again.'):paused?tr('پرواز متوقف شده.','Flight paused.'):bird.phase==='ready'?tr('برای شروع ضربه بزن.','Tap to start.'):tr('از بین ستون‌ها عبور کن!','Fly through the gaps!');
+    if(phase==='thinking')return tr('نوبت کامپیوتر…','Computer is thinking…');
     return phase==='win'?tr('برنده شدی!','You win!'):phase==='lose'?tr('کامپیوتر برنده شد. دوباره بازی کن.','Computer wins. Play again.'):phase==='draw'?tr('مساوی!','Draw!'):tr('نوبت توست.','Your turn.');
   }
   function setLanguage(next){
@@ -23,10 +26,10 @@
     $('language').textContent=locale==='fa'?'EN':'فا';$('language').setAttribute('aria-label',tr('تغییر زبان به انگلیسی','Switch to Persian'));
     document.querySelectorAll('[data-fa][data-en]').forEach(el=>el.textContent=el.dataset[locale]);
     for(const id of ['home','footer-home'])$(id).href='index.html?lang='+locale;
-    set('gm-lang',locale);render();
+    set('gm-lang',locale);clearMergeFx();render();updateFocusLabel();
   }
   function newGame(next=game){
-    stopBird();clearTimeout(timer);timer=0;game=next;score=0;turns=0;shown=[];matches=new Set();lastWin=false;phase='';start=null;
+    stopBird();clearMergeFx();clearTimeout(timer);timer=0;undoState=null;game=next;score=0;turns=0;shown=[];matches=new Set();lastWin=false;phase='';start=null;
     if(game==='merge'){board=E.spawn(E.spawn(Array(16).fill(0)));best=record('merge-best');}
     if(game==='memory'){board=E.memoryDeck();best=record('memory-best');}
     if(game==='ttt'){board=Array(9).fill('');wins=record('ttt-wins');streak=record('ttt-draws');best=streak;}
@@ -34,7 +37,7 @@
     boardEl.replaceChildren();
     render();
   }
-  function render(slides=null){
+  function render(){
     const title={merge:'2048',memory:tr('حافظه','Memory'),ttt:tr('دوز','Tic-Tac-Toe'),bird:tr('پرواز پرنده','Sky Flight')};
     $('game-title').textContent=title[game];$('game-index').textContent=({merge:'01',memory:'02',ttt:'03',bird:'04'})[game]+' / 04';
     $('instructions').textContent=descriptions[game][locale==='fa'?0:1];
@@ -42,20 +45,26 @@
     $('best-label').textContent=['merge','bird'].includes(game)?tr('بهترین امتیاز','Best score'):game==='memory'?tr('کمترین حرکت','Fewest moves'):tr('مساوی‌ها','Draws');
     $('score').textContent=game==='ttt'?wins:game==='memory'?turns:score;$('best').textContent=game==='memory'&&!best?'–':best;
     $('controls').hidden=game!=='merge';$('bird-controls').hidden=game!=='bird';boardEl.className=game;
+    $('cabinet').dataset.active=game;
+    $('undo').hidden=game!=='merge';$('undo').disabled=!undoState;
+    $('difficulty-wrap').hidden=game!=='ttt';$('difficulty').value=difficulty;
+    updateProgress();
     boardEl.setAttribute('aria-label',title[game]);
-    if(game==='bird')boardEl.tabIndex=0;else boardEl.removeAttribute('tabindex');
+    if(game==='bird'||game==='merge')boardEl.tabIndex=0;else boardEl.removeAttribute('tabindex');
     document.querySelectorAll('[data-game]').forEach(b=>{const selected=b.dataset.game===game;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});
     if(game==='bird'){
       if(!birdNodes)mountBird();
       paintBird(); updateBirdControls();
     }else{
       // Keep interactive cells mounted so focus and CSS transitions survive each move.
-      const reuse=game!=='merge'&&boardEl.children.length===board.length;
+      const reuse=boardEl.children.length===board.length;
       const winning=game==='ttt'?E.winner(board):null;
       if(!reuse)boardEl.replaceChildren(...board.map((v,i)=>{
         const el=document.createElement(game==='merge'?'div':'button');
         if(game==='merge'){el.className='tile';}
-        else{el.type='button';el.dataset.index=i;el.className='cell';el.addEventListener('click',()=>game==='memory'?flip(i):ttt(i));}
+        else{el.type='button';el.dataset.index=i;el.className='cell';
+          if(game==='memory')el.innerHTML='<span class="card-inner" aria-hidden="true"><span class="card-face card-back">◇</span><span class="card-face card-front"></span></span>';
+          el.addEventListener('click',()=>game==='memory'?flip(i):ttt(i));}
         return el;
       }));
       board.forEach((v,i)=>{
@@ -63,34 +72,91 @@
         if(game==='merge'){el.dataset.value=v;el.textContent=v||'';el.classList.toggle('high',v>2048);return;}
         if(game==='memory'){
           const matched=matches.has(i),open=shown.includes(i)||matched;
-          el.textContent=open?symbols[v]:'?';el.classList.toggle('revealed',open);el.classList.toggle('matched',matched);
+          el.querySelector('.card-front').textContent=symbols[v];el.classList.toggle('revealed',open);el.classList.toggle('matched',matched);
           el.setAttribute('aria-label',tr('کارت ','Card ')+(i+1)+(open?' '+symbols[v]:''));
           el.setAttribute('aria-disabled',String(matched||shown.includes(i)||shown.length===2||phase==='won'));
         }else{
-          el.textContent=v;el.setAttribute('aria-label',tr('خانه ','Cell ')+(i+1)+(v?' '+v:''));
+          el.textContent=v;el.dataset.mark=v;el.setAttribute('aria-label',tr('خانه ','Cell ')+(i+1)+(v?' '+v:''));
           el.setAttribute('aria-disabled',String(Boolean(v||phase)));el.classList.toggle('win',Boolean(winning?.includes(i)));
         }
-        if(text!==el.textContent&&el.textContent&&!reduceMotion())el.animate([{transform:'scale(.92)',opacity:.7},{transform:'scale(1)',opacity:1}],{duration:160,easing:'ease-out'});
+        if(game==='ttt'&&text!==el.textContent&&el.textContent&&!reduceMotion())el.animate([{transform:'scale(.92)',opacity:.7},{transform:'scale(1)',opacity:1}],{duration:160,easing:'ease-out'});
       });
-      if(game==='merge'&&slides&&!reduceMotion()){
-        const cells=Array.from(boardEl.children), seen=new Set();
-        for(const {from,to} of slides){
-          if(seen.has(to))continue;seen.add(to);
-          const a=cells[from].getBoundingClientRect(),b=cells[to].getBoundingClientRect();
-          if(from!==to)cells[to].animate([{transform:'translate('+(a.x-b.x)+'px,'+(a.y-b.y)+'px)',zIndex:2},{transform:'translate(0,0)',zIndex:2}],{duration:130,easing:'cubic-bezier(.22,.8,.24,1)'});
-        }
-        cells.forEach((cell,i)=>{if(board[i]&&!seen.has(i))cell.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:180,easing:'ease-out'});});
-      }
     }
     $('status').textContent=status();
   }
-  function move(dir){if(game!=='merge'||phase==='over')return;const result=E.move2048(board,dir);if(!result.changed)return;board=E.spawn(result.board);score+=result.points;if(score>best){best=score;save('merge-best',best)}lastWin=lastWin||board.some(n=>n>=2048);if(!E.canMove(board))phase='over';render(result.slides);}
+  function updateProgress(){
+    let value=0,label='';
+    if(game==='merge'){const max=Math.max(2,...board);value=Math.min(1,Math.log2(max)/11);label=tr('بزرگ‌ترین کاشی: ','Largest tile: ')+max+' / 2048';}
+    if(game==='memory'){value=matches.size/16;label=tr('جفت‌های پیدا شده: ','Pairs found: ')+(matches.size/2)+' / 8';}
+    if(game==='ttt'){value=board.filter(Boolean).length/9;label=tr('خانه‌های پر شده: ','Occupied cells: ')+board.filter(Boolean).length+' / 9';}
+    if(game==='bird'){value=(score%4)/4;label=tr('مرحله ','Level ')+(1+Math.floor(score/4));}
+    $('progress-label').textContent=label;
+    $('progress-fill').style.transform='scaleX('+value+')';
+  }
+  function clearMergeFx(){
+    if(mergeLayer){mergeLayer.remove();mergeLayer=null;}
+    boardEl.querySelectorAll('.merge-arriving').forEach(el=>el.classList.remove('merge-arriving'));
+    boardEl.querySelectorAll('.tile').forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
+  }
+  // Separate the moving artwork from the authoritative grid, allowing rapid moves
+  // without input lag or race conditions, including both halves of a merge.
+  function animateMerge(slides,previous){
+    if(reduceMotion())return;
+    const cells=Array.from(boardEl.children), origin=boardEl.getBoundingClientRect();
+    const rects=cells.map(c=>c.getBoundingClientRect()), count=new Map(), moving=new Set();
+    for(const {from,to} of slides){count.set(to,(count.get(to)||0)+1);if(from!==to)moving.add(to);}
+    const layer=document.createElement('div');layer.className='merge-fx';layer.setAttribute('aria-hidden','true');
+    mergeLayer=layer;boardEl.appendChild(layer);const pending=[];
+    const reveal=new Set();
+    for(const {from,to} of slides){
+      if(!moving.has(to)&&count.get(to)===1)continue;
+      const a=rects[from],b=rects[to],ghost=document.createElement('div');
+      ghost.className='tile-fx';ghost.textContent=previous[from];ghost.dataset.value=previous[from];
+      if(previous[from]>2048)ghost.classList.add('high');
+      Object.assign(ghost.style,{left:(a.x-origin.x-boardEl.clientLeft)+'px',top:(a.y-origin.y-boardEl.clientTop)+'px',width:a.width+'px',height:a.height+'px'});
+      layer.appendChild(ghost);cells[to].classList.add('merge-arriving');reveal.add(to);
+      const anim=ghost.animate([{transform:'translate(0,0)'},{transform:'translate('+(b.x-a.x)+'px,'+(b.y-a.y)+'px)'}],{duration:135,easing:'cubic-bezier(.2,.75,.25,1)',fill:'forwards'});
+      pending.push(anim.finished.catch(()=>{}));
+    }
+    cells.forEach((cell,i)=>{if(board[i]&&!count.has(i)){cell.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:180,easing:'ease-out'});}});
+    Promise.all(pending).then(()=>{
+      if(mergeLayer!==layer)return;
+      layer.remove();mergeLayer=null;
+      for(const i of reveal){
+        const cell=cells[i];cell.classList.remove('merge-arriving');
+        if(count.get(i)>1)cell.animate([{transform:'scale(.89)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:155,easing:'ease-out'});
+      }
+    });
+  }
+  function move(dir){
+    if(game!=='merge'||phase==='over')return;
+    const previous=board.slice(),result=E.move2048(board,dir);if(!result.changed)return;
+    clearMergeFx();undoState={board:previous,score,lastWin,phase};board=E.spawn(result.board);
+    score+=result.points;if(score>best){best=score;save('merge-best',best)}
+    lastWin=lastWin||board.some(n=>n>=2048);if(!E.canMove(board))phase='over';render();animateMerge(result.slides,previous);
+  }
+  function undo(){
+    if(game!=='merge'||!undoState)return;
+    clearMergeFx();({board,score,lastWin,phase}=undoState);undoState=null;render();
+  }
   function flip(i){if(game!=='memory'||phase==='won'||matches.has(i)||shown.includes(i)||shown.length===2)return;phase='';shown.push(i);
     if(shown.length===2){turns++;if(board[shown[0]]===board[shown[1]]){shown.forEach(j=>matches.add(j));shown=[];phase='match';if(matches.size===16){phase='won';if(!best||turns<best){best=turns;save('memory-best',best)}}}else{phase='miss';timer=setTimeout(()=>{shown=[];phase='';timer=0;render()},650);}}
     render();
   }
-  function ttt(i){if(game!=='ttt'||board[i]||phase)return;board[i]='X';if(E.winner(board)){phase='win';wins++;save('ttt-wins',wins);}else if(board.every(Boolean)){phase='draw';best++;save('ttt-draws',best);}else{const j=E.aiMove(board);if(j>=0)board[j]='O';if(E.winner(board))phase='lose';else if(board.every(Boolean)){phase='draw';best++;save('ttt-draws',best);}}render();}
-  const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function endTtt(){
+    const won=E.winner(board);
+    if(won){phase=board[won[0]]==='X'?'win':'lose';if(phase==='win'){wins++;save('ttt-wins',wins);}return true;}
+    if(board.every(Boolean)){phase='draw';best++;save('ttt-draws',best);return true;}
+    return false;
+  }
+  function ttt(i){
+    if(game!=='ttt'||board[i]||phase)return;
+    board[i]='X';if(endTtt()){render();return;}
+    phase='thinking';render();
+    timer=setTimeout(()=>{timer=0;if(game!=='ttt'||phase!=='thinking')return;
+      const j=E.opponentMove(board,difficulty);if(j>=0)board[j]='O';phase='';endTtt();render();
+    },reduceMotion()?0:180);
+  }
   function stopBird(){cancelAnimationFrame(frame);frame=0;lastFrame=0;birdNodes=null;}
   function mountBird(){
     boardEl.innerHTML=`<svg class="flight-scene" viewBox="0 0 360 440" aria-hidden="true">
@@ -101,18 +167,19 @@
       </defs>
       <rect width="360" height="440" fill="url(#sky-bg)"/>
       <circle cx="279" cy="83" r="33" fill="#f6d08a" opacity=".82"/>
-      <g fill="#b0d4d7" opacity=".23"><path d="M14 85Q27 65 44 80Q58 56 79 81Q100 74 110 93H9Z"/><path d="M174 137Q185 116 202 131Q225 105 247 136Q266 126 277 145H170Z"/></g>
+      <g class="flight-clouds" fill="#b0d4d7" opacity=".23"><path d="M14 85Q27 65 44 80Q58 56 79 81Q100 74 110 93H9Z"/><path d="M174 137Q185 116 202 131Q225 105 247 136Q266 126 277 145H170Z"/></g>
       <path d="M0 289 63 214 129 298 202 197 289 290 360 223V408H0Z" fill="#21434a"/>
       <path d="M0 345Q47 282 121 342T250 321T360 339V408H0Z" fill="#24534d"/>
       <g class="flight-pipes"></g>
       <rect y="408" width="360" height="32" fill="url(#ground-fill)"/><path d="M0 409H360" stroke="#8bdfac" stroke-width="3"/>
+      <path class="flight-ground" d="M-24 423l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9m33 9l15-9" stroke="#72d6a7" opacity=".34" stroke-width="3" fill="none"/>
       <g class="flight-bird"><path d="M-13 1-22-5-18 7-11 9Z" fill="#eea44c"/>
       <ellipse rx="17" ry="13" fill="#ffdc86" stroke="#8c6234" stroke-width="1.4"/>
-      <ellipse cx="-6" cy="4" rx="10" ry="6" fill="#f3a54b"/><circle cx="7" cy="-5" r="4.3" fill="#fff4d8"/><circle cx="8" cy="-5" r="2.4" fill="#18282d"/>
+      <ellipse class="flight-wing" cx="-6" cy="4" rx="10" ry="6" fill="#f3a54b"/><circle cx="7" cy="-5" r="4.3" fill="#fff4d8"/><circle cx="8" cy="-5" r="2.4" fill="#18282d"/>
       <path d="M14-1 24 2 14 6Z" fill="#ff9457"/></g>
-    </svg><div class="flight-overlay"><strong></strong><span></span></div>`;
+    </svg><div class="flight-hud" aria-hidden="true" hidden><span></span><span></span></div><div class="flight-overlay"><strong></strong><em hidden></em><span></span></div>`;
     const scene=boardEl.querySelector('svg');
-    birdNodes={pipes:scene.querySelector('.flight-pipes'),bird:scene.querySelector('.flight-bird'),overlay:boardEl.querySelector('.flight-overlay')};
+    birdNodes={pipes:scene.querySelector('.flight-pipes'),bird:scene.querySelector('.flight-bird'),overlay:boardEl.querySelector('.flight-overlay'),hud:boardEl.querySelector('.flight-hud'),ground:scene.querySelector('.flight-ground'),wing:scene.querySelector('.flight-wing')};
     for(let i=0;i<2;i++){
       const g=document.createElementNS('http://www.w3.org/2000/svg','g');
       g.innerHTML='<rect width="58" rx="4" fill="url(#pipe-fill)"/><rect x="-3" width="64" height="13" rx="4" fill="#72d6a7"/><rect width="58" rx="4" fill="url(#pipe-fill)"/><rect x="-3" width="64" height="13" rx="4" fill="#72d6a7"/>';
@@ -125,16 +192,26 @@
     Array.from(birdNodes.pipes.children).forEach((g,i)=>{
       const p=bird.pipes[i];g.style.display=p?'':'none';if(!p)return;
       g.setAttribute('transform',`translate(${p.x} 0)`);
+      if(g._pipe===p)return;g._pipe=p;
       const top=p.center-p.gap/2, bottom=p.center+p.gap/2, [a,b,c,d]=g.children;
       a.setAttribute('height',top);b.setAttribute('y',top-13);
       c.setAttribute('y',bottom);c.setAttribute('height',r.ground-bottom);d.setAttribute('y',bottom);
     });
-    const overlay=birdNodes.overlay;
+    if(!reduceMotion()){
+      birdNodes.ground.setAttribute('transform','translate('+(-bird.distance%48)+' 0)');
+      birdNodes.wing.setAttribute('transform','rotate('+(Math.sin(bird.distance*.17)*21)+' -6 4)');
+    }
+    const overlay=birdNodes.overlay,hud=birdNodes.hud;
+    hud.hidden=bird.phase!=='playing'||paused;
+    const scoreText=String(score),levelText='Lv '+(1+Math.floor(score/4));
+    if(hud.children[0].textContent!==scoreText)hud.children[0].textContent=scoreText;
+    if(hud.children[1].textContent!==levelText)hud.children[1].textContent=levelText;
     overlay.dir=locale==='fa'?'rtl':'ltr';
     overlay.hidden=bird.phase==='playing'&&!paused;
     if(!overlay.hidden){
       overlay.children[0].textContent=bird.phase==='over'?tr('پایان پرواز','Flight over'):paused?tr('مکث','Paused'):tr('آماده‌ای؟','Ready to fly?');
-      overlay.children[1].textContent=bird.phase==='over'?tr('ضربه بزن تا دوباره شروع کنی','Tap to try again'):paused?tr('برای ادامه ضربه بزن','Tap to resume'):tr('لمس، کلیک یا Space','Tap, click or Space');
+      overlay.children[1].hidden=bird.phase!=='over';overlay.children[1].textContent=score;
+      overlay.children[2].textContent=bird.phase==='over'?tr('ضربه بزن تا دوباره شروع کنی','Tap to try again'):paused?tr('برای ادامه ضربه بزن','Tap to resume'):tr('لمس، کلیک یا Space','Tap, click or Space');
     }
   }
   function updateBirdControls(){
@@ -145,8 +222,9 @@
   }
   function fly(now){
     frame=0;if(game!=='bird'||paused||bird.phase!=='playing')return;
-    E.stepBird(bird,lastFrame?Math.min((now-lastFrame)/1000,.05):0);lastFrame=now;
-    if(bird.score!==score){score=bird.score;$('score').textContent=score;if(score>best){best=score;save('bird-best',best);$('best').textContent=best;}}
+    E.stepBird(bird,lastFrame?Math.min((now-lastFrame)/1000,.1):0);lastFrame=now;
+    if(bird.score!==score){score=bird.score;$('score').textContent=score;if(score>best){best=score;save('bird-best',best);$('best').textContent=best;}updateProgress();
+      if(!reduceMotion())$('score').animate([{transform:'scale(1.17)'},{transform:'scale(1)'}],{duration:210,easing:'ease-out'});}
     paintBird();
     if(bird.phase==='playing')frame=requestAnimationFrame(fly);else{lastFrame=0;updateBirdControls();}
   }
@@ -163,18 +241,41 @@
     if(!paused)frame=requestAnimationFrame(fly);
     paintBird();updateBirdControls();
   }
-  document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>{if(game!==b.dataset.game){newGame(b.dataset.game);if(game==='bird')boardEl.focus({preventScroll:true});}}));
+  function updateFocusLabel(){
+    const on=document.body.classList.contains('focus-mode');
+    $('focus-mode').setAttribute('aria-pressed',String(on));
+    $('focus-mode').textContent=on?tr('خروج از تمرکز','Exit focus'):tr('حالت تمرکز','Focus mode');
+  }
+  function focusMode(){
+    if(game==='bird'&&bird.phase==='playing'&&!paused)togglePause();
+    document.body.classList.toggle('focus-mode');updateFocusLabel();
+    $('cabinet').scrollIntoView({block:'start',behavior:reduceMotion()?'instant':'smooth'});
+  }
+  function ensureBoardVisible(){
+    const rect=boardEl.getBoundingClientRect();
+    if(rect.bottom>innerHeight-12||rect.top<0)$('cabinet').scrollIntoView({block:'start',behavior:reduceMotion()?'instant':'smooth'});
+  }
+  document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>{
+    if(game!==b.dataset.game)newGame(b.dataset.game);
+    if(game==='bird'||game==='merge')boardEl.focus({preventScroll:true});
+    ensureBoardVisible();
+  }));
   $('reset').addEventListener('click',()=>newGame());
+  $('undo').addEventListener('click',undo);
+  $('focus-mode').addEventListener('click',focusMode);
+  $('difficulty').addEventListener('change',e=>{difficulty=e.target.value;set('gm-games:ttt-difficulty',difficulty);newGame('ttt');});
   $('language').addEventListener('click',()=>setLanguage(locale==='fa'?'en':'fa'));
   $('bird-flap').addEventListener('click',flap);
   $('bird-pause').addEventListener('click',togglePause);
   document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('click',()=>move(b.dataset.dir)));
   document.addEventListener('keydown',e=>{
-    if(e.altKey||e.metaKey||e.ctrlKey)return;
+    if(e.altKey||e.metaKey||e.ctrlKey||e.target.closest?.('select,input,textarea'))return;
+    if(e.key==='Escape'&&document.body.classList.contains('focus-mode')){focusMode();return;}
+    if(game==='bird'&&e.key.toLowerCase()==='p'&&!e.repeat){togglePause();return;}
     const dir={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];
     if(game==='merge'&&dir){e.preventDefault();move(dir)}
     if(game==='bird'&&(e.code==='Space'||e.key==='ArrowUp')&&!e.repeat){
-      if(e.code==='Space'&&e.target.closest('button,a'))return;
+      if(e.code==='Space'&&e.target.closest?.('button,a'))return;
       e.preventDefault();flap();
     }
   });
@@ -186,5 +287,9 @@
   boardEl.addEventListener('pointerup',e=>{if(game!=='merge'||!start||e.pointerId!==start.id)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;move(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up')});
   boardEl.addEventListener('pointercancel',()=>start=null);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&game==='bird'&&bird.phase==='playing'&&!paused)togglePause();});
-  newGame();const query=new URLSearchParams(location.search).get('lang');setLanguage(query||get('gm-lang')||'fa');
+  const query=new URLSearchParams(location.search),savedDifficulty=get('gm-games:ttt-difficulty');
+  if(['easy','normal','expert'].includes(savedDifficulty))difficulty=savedDifficulty;
+  const requested=query.get('game');
+  newGame(['merge','memory','ttt','bird'].includes(requested)?requested:'merge');
+  setLanguage(query.get('lang')||get('gm-lang')||'fa');
 })();
