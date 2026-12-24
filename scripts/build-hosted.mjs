@@ -23,10 +23,13 @@ export function buildHosted(site,out,previous){
   site=resolve(site);out=resolve(out);
   if(site===out||out.startsWith(site+'/'))throw Error('Output must be separate from source');
   mkdirSync(out,{recursive:true});cpSync(site,out,{recursive:true});
-  const pCSS=bundle(site,out,groups.portfolioCSS,'portfolio','css');
+  // Hosted pages use the compact common-glyph faces; full original glyphs remain as fallback.
+  const hostedCSS=files=>files.map(file=>file==='css/fonts.css'?'css/fonts-core.css':file);
+  const fonts=JSON.parse(readFileSync(join(site,'assets/fonts/core-fonts.json'),'utf8'));
+  const pCSS=bundle(site,out,hostedCSS(groups.portfolioCSS),'portfolio','css');
   const pJS=bundle(site,out,groups.portfolioJS,'portfolio','js');
   const scene=bundle(site,out,groups.sceneJS,'scene','js');
-  const gCSS=bundle(site,out,groups.gamesCSS,'games','css');
+  const gCSS=bundle(site,out,hostedCSS(groups.gamesCSS),'games','css');
   const gJS=bundle(site,out,groups.gamesJS,'games','js');
   for(const [page,css,js,cssFiles,jsFiles] of [
     ['index.html',pCSS,pJS,groups.portfolioCSS,groups.portfolioJS],
@@ -44,6 +47,14 @@ export function buildHosted(site,out,previous){
     });
     if(cssN!==cssFiles.length||jsN!==jsFiles.length)throw Error('Unexpected source dependency list: '+page);
     if(page==='index.html')html=html.replace('<html lang="fa" dir="rtl">','<html lang="fa" dir="rtl" data-webgl-src="'+scene+'">');
+    // Never preload a Persian face during an English visit. The early locale
+    // script has already read the URL/storage; preload only the primary face.
+    html=html.replace(/<link rel="preload"[^>]*as="font"[^>]*>\s*/g,'');
+    const primary='<script data-hosted-only>(function(){var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="anonymous";l.href=document.documentElement.lang==="en"?'+JSON.stringify(fonts['vazirmatn-latin.woff2'])+':'+JSON.stringify(fonts['vazirmatn-arabic.woff2'])+';document.head.appendChild(l)})();</script>';
+    html=html.replace('<link rel="stylesheet" href="'+css+'">','<link rel="stylesheet" href="'+css+'">\n'+primary+(page==='index.html'?'\n<link rel="preload" href="'+fonts['syne-latin.woff2']+'" as="font" type="font/woff2" crossorigin>':''));
+    // The WebP derivative is pixel-identical to the existing PNG. Keep the
+    // PNG as the favicon and a fallback for clients without WebP support.
+    html=html.replace(/<img\b[^>]*\bsrc="assets\/logo-small\.png"[^>]*>/g,img=>'<picture><source type="image/webp" srcset="assets/logo-small.webp">'+img+'</picture>');
     writeFileSync(join(out,page),html);
   }
   // Retain the last deployment's content-addressed resources: cached HTML may still reference them.
@@ -52,6 +63,13 @@ export function buildHosted(site,out,previous){
     for(const name of readdirSync(old)){
       if(!/^[a-z]+\.bundle\.[a-f0-9]{16}\.(?:js|css)$/.test(name))continue;
       const dest=join(out,dir,name);if(!existsSync(dest))copyFileSync(join(old,name),dest);
+    }
+  }
+  if(previous){
+    const old=join(previous,'assets/fonts');
+    if(existsSync(old))for(const name of readdirSync(old)){
+      if(!/^[a-z0-9-]+\.core\.[a-f0-9]{16}\.woff2$/.test(name))continue;
+      const dest=join(out,'assets/fonts',name);if(!existsSync(dest))copyFileSync(join(old,name),dest);
     }
   }
   return {pCSS,pJS,scene,gCSS,gJS};

@@ -105,6 +105,27 @@ const home=await browser.newPage({viewport:{width:1366,height:900}});
 home.on('pageerror',e=>errors.push(e.message));
 await home.goto(base+'/index.html?lang=fa');
 a.equal(await home.locator('.fcard').count(),3);a.equal(await home.locator('.pcard').count(),19);
+// Featured SVGs use the same viewport-aware build as overview cards, not removal.
+await home.locator('.fcard').first().scrollIntoViewIfNeeded();await home.locator('.fcard').first().locator('.vis').waitFor({state:'attached'});
+await home.locator('.fcard').last().scrollIntoViewIfNeeded();await home.locator('.fcard').last().locator('.vis').waitFor({state:'attached'});
+// Compare glyph advance widths against the full original fonts, and exercise
+// the non-core Latin fallback. This confirms font substitution does not alter layout.
+const fontChecks=await home.evaluate(async()=>{
+ const cases=[['Vazirmatn','600','مهران','vazirmatn-arabic.woff2','300 700'],['Vazirmatn','600','Mehran','vazirmatn-latin.woff2','300 700'],['Vazirmatn','600','é','vazirmatn-latin.woff2','300 700'],['Readex Pro','600','پورتفولیو','readex-pro-arabic.woff2','300 700'],['Readex Pro','600','Portfolio','readex-pro-latin.woff2','300 700'],['Syne','600','GMTec','syne-latin.woff2','400 800'],['IBM Plex Mono','400','2048','ibm-plex-mono-400-latin.woff2','400'],['IBM Plex Mono','500','GAME ZONE','ibm-plex-mono-500-latin.woff2','500']];
+ const ctx=document.createElement('canvas').getContext('2d'),out=[];
+ for(let i=0;i<cases.length;i++){
+  const [family,weight,text,file,range]=cases[i],alias='OriginalFont'+i;
+  const original=new FontFace(alias,'url(assets/fonts/'+file+')',{weight:range});await original.load();document.fonts.add(original);
+  await document.fonts.load(weight+' 32px "'+family+'"',text);
+  ctx.font=weight+' 32px "'+alias+'"';const before=ctx.measureText(text).width;
+  ctx.font=weight+' 32px "'+family+'"';const after=ctx.measureText(text).width;
+  out.push({family,text,before,after});
+ }
+ return out;
+});
+for(const x of fontChecks)a.ok(Math.abs(x.before-x.after)<.2,JSON.stringify(x));
+console.log('PASS core font metrics and full-font fallback');
+
 a.ok(await home.locator('#knot').evaluate(el=>el.width>0&&el.height>0));
 await home.locator('.pcard').first().scrollIntoViewIfNeeded();await home.locator('.pcard').first().locator('.vis').waitFor({state:'attached'});
 await home.locator('.pcard').last().scrollIntoViewIfNeeded();await home.locator('.pcard').last().locator('.vis').waitFor({state:'attached'});

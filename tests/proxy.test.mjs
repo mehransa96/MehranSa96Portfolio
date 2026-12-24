@@ -39,6 +39,9 @@ test('only content-addressed bundles get immutable browser cache',async()=>{
   const fetchPath=path=>worker.fetch(new Request('https://gmtec.ir'+path));
   assert.equal((await fetchPath('/js/games.bundle.abcdef0123456789.js')).headers.get('Cache-Control'),'public, max-age=31536000, immutable');
   assert.equal((await fetchPath('/js/games.js')).headers.get('Cache-Control'),'max-age=600');
+  globalThis.fetch=async()=>new Response('font',{headers:{'Content-Type':'font/woff2','Cache-Control':'max-age=600'}});
+  assert.equal((await fetchPath('/assets/fonts/vazirmatn-latin.core.0123456789abcdef.woff2')).headers.get('Cache-Control'),'public, max-age=31536000, immutable');
+  assert.equal((await fetchPath('/assets/fonts/vazirmatn-latin.woff2')).headers.get('Cache-Control'),'max-age=600');
  }finally{globalThis.fetch=orig;}
 });
 

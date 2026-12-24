@@ -125,7 +125,7 @@
       var chips = (p.platforms && p.platforms.length ? p.platforms : (p.stack || []).slice(0, 4))
         .map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('');
       return '<article class="fcard" data-feat="' + p.id + '" style="--d:' + (i * 90) + 'ms">' +
-        '<div class="fcard__vis">' + visualFor(p) + '<span class="fcard__idx" dir="ltr">' + pad(i + 1) + ' / ' + pad(feats.length) + '</span></div>' +
+        '<div class="fcard__vis" data-visual-pending="'+p.id+'">' + '<span class="fcard__idx" dir="ltr">' + pad(i + 1) + ' / ' + pad(feats.length) + '</span></div>' +
         '<div class="fcard__body">' +
         '<div class="fcard__meta"><span class="fcard__tag" dir="ltr">' + esc(p.tag) + '</span>' +
         (p.isNew ? '<span class="tag-new">' + esc(tx.isNew) + '</span>' : '') +
@@ -143,6 +143,7 @@
     }).join('');
     initTilt($('pjFeat').querySelectorAll('.fcard'));
     observeReveal($('pjFeat').querySelectorAll('.fcard'));
+    watchVisuals($('pjFeat').querySelectorAll('.fcard'),'featured');
   }
 
   function initFeatured() {
@@ -259,7 +260,7 @@
   // sits in the middle band of the screen (touch), so the drawings never run at once.
   // Keep full project text accessible immediately. Build identical SVG illustrations
   // shortly before they enter view instead of parsing all nineteen on the first frame.
-  var visualIO = null;
+  var visualObservers = {};
   function renderCardVisual(card) {
     var box = card.querySelector('[data-visual-pending]');
     if (!box) return;
@@ -267,18 +268,20 @@
     if (project) box.insertAdjacentHTML('afterbegin', visualFor(project));
     box.removeAttribute('data-visual-pending');
   }
-  function watchVisuals(cards) {
-    if(visualIO) visualIO.disconnect();
+  function watchVisuals(cards,group) {
+    group=group||'overview';
+    if(visualObservers[group]) visualObservers[group].disconnect();
     if(!('IntersectionObserver' in window)){
       Array.prototype.forEach.call(cards,renderCardVisual);return;
     }
-    visualIO=new IntersectionObserver(function(entries){
+    var observer=new IntersectionObserver(function(entries){
       entries.forEach(function(e){
         if(!e.isIntersecting)return;
-        renderCardVisual(e.target);visualIO.unobserve(e.target);
+        renderCardVisual(e.target);observer.unobserve(e.target);
       });
     },{rootMargin:'650px 0px'});
-    Array.prototype.forEach.call(cards,function(c){visualIO.observe(c);});
+    visualObservers[group]=observer;
+    Array.prototype.forEach.call(cards,function(c){observer.observe(c);});
   }
   var cardIO = null;
   function watchCards(cards) {

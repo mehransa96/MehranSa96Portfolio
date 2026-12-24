@@ -1,4 +1,5 @@
 const HTML_PATHS=new Set(['/', '/index.html', '/games.html']);
+const FINGERPRINTED_FONT=/^\/assets\/fonts\/[a-z0-9-]+\.core\.[a-f0-9]{16}\.woff2$/;
 const FINGERPRINTED=/^\/(?:js|css)\/(?:portfolio|games|scene)\.bundle\.[a-f0-9]{16}\.(?:js|css)$/;
 
 // The portfolio is static and locale/game selection is client-side. Keep exact
@@ -68,8 +69,9 @@ export default {
       try{ctx.waitUntil(cache.put(cacheKey,page.clone()).catch(()=>{}));}catch{/* cache unavailable; serve normally */}
       return page;
     }
-    if(publicResponse&&request.method==='GET'&&!url.search&&FINGERPRINTED.test(url.pathname)&&
-      (url.pathname.endsWith('.css')?type.includes('text/css'):/javascript|ecmascript/.test(type))){
+    const immutableBundle=FINGERPRINTED.test(url.pathname)&&(url.pathname.endsWith('.css')?type.includes('text/css'):/javascript|ecmascript/.test(type));
+    const immutableFont=FINGERPRINTED_FONT.test(url.pathname)&&type.includes('font/woff2');
+    if(publicResponse&&request.method==='GET'&&!url.search&&(immutableBundle||immutableFont)){
       return copyResponse(response,{'Cache-Control':'public, max-age=31536000, immutable'});
     }
     return response;

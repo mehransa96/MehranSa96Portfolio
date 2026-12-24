@@ -53,6 +53,8 @@ const median=arr=>arr.slice().sort((a,b)=>a-b)[Math.floor(arr.length/2)];
    else {a.ok(after.requests<=before.requests+2,'resource budget regression');a.ok(after.encoded<=before.encoded*1.12,'encoded size budget regression');}
 
    console.log('PERF '+JSON.stringify({page:pagePath,before,after,samples}));
+   // This migration specifically targets substantially lower transfer volume.
+   if(!fs.existsSync(path.join(process.argv[2],'assets/fonts/core-fonts.json'))&&fs.existsSync(path.join(process.argv[3],'assets/fonts/core-fonts.json')))a.ok(after.encoded<before.encoded*.92,'expected at least 8% fewer initial bytes with core fonts');
   }
  }finally{await browser.close();baseline.s.close();candidate.s.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
