@@ -73,5 +73,18 @@ await narrow.locator('#bird-flap').tap();a.equal(await narrow.locator('.flight-o
 await narrow.locator('#bird-pause').tap();a.equal(await narrow.locator('.flight-overlay').isVisible(),true);
 await narrow.screenshot({path:'/tmp/gmtec-bird-320-focus.png',fullPage:true});
 await narrow.close();console.log('PASS viewport 320 / reduced motion / focus mode');
+const home=await browser.newPage({viewport:{width:1366,height:900}});
+home.on('pageerror',e=>errors.push(e.message));
+await home.goto(base+'/index.html?lang=fa');
+a.equal(await home.locator('.fcard').count(),3);a.equal(await home.locator('.pcard').count(),19);
+a.ok(await home.locator('#knot').evaluate(el=>el.width>0&&el.height>0));
+await home.locator('.pcard').first().scrollIntoViewIfNeeded();await home.locator('.pcard').first().locator('.vis').waitFor({state:'attached'});
+await home.locator('.pcard').last().scrollIntoViewIfNeeded();await home.locator('.pcard').last().locator('.vis').waitFor({state:'attached'});
+await home.locator('[data-filter="ai"]').click();a.ok(await home.locator('.pcard').count()<19);
+await home.locator('.pcard__go').first().click();await home.locator('#pjDet').waitFor({state:'visible'});
+await home.locator('#sheetClose').click();await home.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await home.locator('#langBtn').click();a.equal(await home.locator('html').getAttribute('lang'),'en');
+const sceneSrc=await home.locator('html').getAttribute('data-webgl-src');
+if(sceneSrc){await home.locator('#heroSeg button').nth(1).click();await home.waitForFunction(src=>performance.getEntriesByType('resource').some(r=>r.name.endsWith(src)),sceneSrc);await home.waitForFunction(()=>!!window.THREE&&!!window.GMCore);console.log('PASS WebGL scene dependency loaded; renderer:',await home.evaluate(()=>!!window.__gmCore));}
+await home.close();console.log('PASS portfolio features: project illustrations, filters, detail, language, canvas');
 await browser.close();a.deepEqual(errors,[]);console.log('PASS browser console errors: 0');
 })().catch(e=>{console.error(e);process.exit(1)});

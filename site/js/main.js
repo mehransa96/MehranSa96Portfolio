@@ -180,7 +180,7 @@
     var tx = t(), chips = (p.platforms && p.platforms.length ? p.platforms : (p.stack || [])).slice(0, 3)
       .map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('');
     return '<article class="pcard" data-pj="' + p.id + '" style="--d:' + Math.min(i, 8) * 45 + 'ms">' +
-      '<div class="pcard__vis">' + visualFor(p) +
+      '<div class="pcard__vis" data-visual-pending="'+ p.id +'">' +
       '<span class="pcard__num" dir="ltr">' + pad(i + 1) + '</span>' +
       (p.isNew ? '<span class="tag-new pcard__new">' + esc(tx.isNew) + '</span>' : '') + '</div>' +
       '<div class="pcard__body">' +
@@ -251,11 +251,35 @@
     var cards = box.querySelectorAll('.pcard');
     initTilt(cards);
     watchCards(cards);
+    watchVisuals(cards);
     if (sheet.open) renderSheet(false);
   }
 
   // Card illustrations animate only while they matter: on hover (mouse) or while a card
   // sits in the middle band of the screen (touch), so the drawings never run at once.
+  // Keep full project text accessible immediately. Build identical SVG illustrations
+  // shortly before they enter view instead of parsing all nineteen on the first frame.
+  var visualIO = null;
+  function renderCardVisual(card) {
+    var box = card.querySelector('[data-visual-pending]');
+    if (!box) return;
+    var project = list().find(function(p){return p.id===Number(box.dataset.visualPending);});
+    if (project) box.insertAdjacentHTML('afterbegin', visualFor(project));
+    box.removeAttribute('data-visual-pending');
+  }
+  function watchVisuals(cards) {
+    if(visualIO) visualIO.disconnect();
+    if(!('IntersectionObserver' in window)){
+      Array.prototype.forEach.call(cards,renderCardVisual);return;
+    }
+    visualIO=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(!e.isIntersecting)return;
+        renderCardVisual(e.target);visualIO.unobserve(e.target);
+      });
+    },{rootMargin:'650px 0px'});
+    Array.prototype.forEach.call(cards,function(c){visualIO.observe(c);});
+  }
   var cardIO = null;
   function watchCards(cards) {
     if (cardIO) cardIO.disconnect();
@@ -955,10 +979,14 @@
       if (loading || core) return;
       loading = true;
       try {
-        await Promise.all([
-          window.THREE || script('vendor/three.min.js'),
-          window.GMCore || script('js/core3d.js')
-        ]);
+        if (!window.THREE && !window.GMCore && root.dataset.webglSrc) {
+          await script(root.dataset.webglSrc);
+        } else {
+          await Promise.all([
+            window.THREE || script('vendor/three.min.js'),
+            window.GMCore || script('js/core3d.js')
+          ]);
+        }
         core = window.GMCore.init({
           canvas: $('core'), anchor: $('anchor'), spot: $('spot'),
           accent: accent, motion: !root.classList.contains('paused')

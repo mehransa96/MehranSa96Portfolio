@@ -1,4 +1,4 @@
-# Publishes site/ (plus the single-file build at /standalone.html) to GitHub Pages on every push to main.
+# Publishes optimized hosted bundles (plus the single-file build at /standalone.html) to GitHub Pages on every push to main.
 name: Deploy to GitHub Pages
 
 on:
@@ -24,16 +24,39 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Test game rules and proxy
         run: npm test
+      - name: Build standalone and optimized hosted output
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          npm run build
+          # Previous version's resources keep cached HTML valid during a release.
+          mkdir -p /tmp/gmtec-before
+          if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            git cat-file -e "$BEFORE_SHA^{commit}" || git fetch --depth=1 origin "$BEFORE_SHA"
+            git archive "$BEFORE_SHA" site scripts | tar -x -C /tmp/gmtec-before
+          else
+            cp -r site /tmp/gmtec-before/site
+            cp -r scripts /tmp/gmtec-before/scripts
+          fi
+          if [ -f /tmp/gmtec-before/scripts/build-hosted.mjs ]; then
+            node /tmp/gmtec-before/scripts/build-hosted.mjs /tmp/gmtec-before/site /tmp/gmtec-before/published
+          else
+            cp -r /tmp/gmtec-before/site /tmp/gmtec-before/published
+          fi
+          node scripts/build-hosted.mjs site _site /tmp/gmtec-before/published
+          cp dist/portfolio-fa-standalone.html _site/standalone.html
       - name: Browser regression (desktop and mobile)
         run: |
           npm install --no-save --no-package-lock playwright@1.62.1
           npx playwright install --with-deps chromium
-          python3 -m http.server 8799 --bind 127.0.0.1 --directory site >/tmp/gmtec-http.log 2>&1 &
+          python3 -m http.server 8799 --bind 127.0.0.1 --directory _site >/tmp/gmtec-http.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do
@@ -41,13 +64,8 @@ jobs:
             sleep 1
           done
           node tests/browser.cjs
-      - name: Build standalone file
-        run: npm run build
-      - name: Assemble site
-        run: |
-          mkdir -p _site
-          cp -r site/. _site/
-          cp dist/portfolio-fa-standalone.html _site/standalone.html
+      - name: Controlled cold-cache benchmark
+        run: node tests/performance.cjs /tmp/gmtec-before/published _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

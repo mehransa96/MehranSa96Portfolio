@@ -1,0 +1,20 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,existsSync,rmSync,writeFileSync,mkdirSync} from 'node:fs';
+import {tmpdir} from 'node:os';import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {buildHosted} from '../scripts/build-hosted.mjs';
+test('hosted build bundles both pages with correct content hashes, retains previous assets and original sources',()=>{
+ const base=mkdtempSync(join(tmpdir(),'gmtec-build-')),out=join(base,'out'),prev=join(base,'prev');
+ try{
+  mkdirSync(join(prev,'js'),{recursive:true});writeFileSync(join(prev,'js','games.bundle.0000000000000000.js'),'old release');
+  const result=buildHosted('site',out,prev);
+  for(const path of Object.values(result)){
+   const hash=createHash('sha256').update(readFileSync(join(out,path))).digest('hex').slice(0,16);assert.ok(path.includes(hash));
+  }
+  const home=readFileSync(join(out,'index.html'),'utf8'),games=readFileSync(join(out,'games.html'),'utf8');
+  assert.match(home,/data-webgl-src="js\/scene\.bundle\./);
+  for(const html of [home,games]){assert.equal((html.match(/rel="stylesheet"/g)||[]).length,1);assert.equal((html.match(/<script src="/g)||[]).length,1);}
+  assert.ok(existsSync(join(out,'js/games.bundle.0000000000000000.js')));assert.ok(existsSync(join(out,'js/games.js')));
+  assert.ok(readFileSync('site/assets/logo-small.png').length<readFileSync('site/assets/logo.png').length*.3);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
