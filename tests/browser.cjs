@@ -5,8 +5,9 @@ for(const width of [360,768,1440]){
  // Known deck and initial tiles, reproducible tests.
  await page.addInitScript(()=>{Math.random=()=>0.3;});
  await page.goto(base+'/index.html?lang=fa');a.equal(await page.locator('.news-link').count(),0);
- if(width<700)await page.locator('#menuBtn').click();
- await page.locator(width<700?'#mmenu .games-link':'.nav .games-link').click();
+ const desktopGameLink=page.locator('.nav .games-link');
+ if(await desktopGameLink.isVisible()){await desktopGameLink.click();}
+ else{await page.locator('#menuBtn').click();await page.locator('#mmenu .games-link').click();}
  await page.waitForURL('**/games.html?lang=fa');
  a.equal(await page.locator('html').getAttribute('dir'),'rtl');
  a.equal(await page.locator('.tile').count(),16);
