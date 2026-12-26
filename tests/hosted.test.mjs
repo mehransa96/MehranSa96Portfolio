@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {buildHosted} from '../scripts/build-hosted.mjs';
-test('hosted build bundles both pages with correct content hashes, retains previous assets and original sources',()=>{
+test('hosted build embeds the complete CSS/JS shell, keeps correct hashes and previous assets',()=>{
  const base=mkdtempSync(join(tmpdir(),'gmtec-build-')),out=join(base,'out'),prev=join(base,'prev');
  try{
   mkdirSync(join(prev,'js'),{recursive:true});writeFileSync(join(prev,'js','games.bundle.0000000000000000.js'),'old release');
@@ -14,11 +14,17 @@ test('hosted build bundles both pages with correct content hashes, retains previ
   }
   const home=readFileSync(join(out,'index.html'),'utf8'),games=readFileSync(join(out,'games.html'),'utf8');
   assert.match(home,/data-webgl-src="js\/scene\.bundle\./);
-  for(const html of [home,games]){assert.equal((html.match(/rel="stylesheet"/g)||[]).length,1);assert.equal((html.match(/<script src="/g)||[]).length,1);}
+  for(const [html,css,js] of [[home,result.pCSS,result.pJS],[games,result.gCSS,result.gJS]]){
+   assert.equal((html.match(/rel="stylesheet"/g)||[]).length,0);
+   assert.equal((html.match(/<script src="/g)||[]).length,0);
+   assert.ok(html.includes('<style data-hosted-shell="'+css+'">'+readFileSync(join(out,css),'utf8').replaceAll('../assets/','assets/')+'</style>'));
+   assert.ok(html.includes('<script data-hosted-shell="'+js+'">document.addEventListener("DOMContentLoaded",function(){\n'+readFileSync(join(out,js),'utf8')+'\n},{once:true});</script>'));
+   assert.ok(!html.includes('url(../assets/'));
+  }
   assert.match(home,/portrait-avatar-68\.webp 68w, assets\/portrait-avatar-136\.webp 136w, assets\/portrait\.webp 484w" sizes="68px"/);
   assert.match(home,/<img src="assets\/portrait\.webp" alt="مهران سبزعلی" width="484" height="484"/);
   for(const name of ['portrait-avatar-68.webp','portrait-avatar-136.webp'])assert.ok(readFileSync(join(out,'assets',name)).length<readFileSync(join(out,'assets/portrait.webp')).length);
-  assert.match(home,/vazirmatn-arabic\.core\.[a-f0-9]{16}\.woff2/);assert.match(home,/rel="preload" as="script"/);
+  assert.match(home,/vazirmatn-arabic\.core\.[a-f0-9]{16}\.woff2/);assert.doesNotMatch(home,/rel="preload" as="script"/);
   for(const html of [home,games])assert.match(html,/srcset="assets\/logo-small\.webp"/);
   for(const css of [result.pCSS,result.gCSS])assert.match(readFileSync(join(out,css),'utf8'),/vazirmatn-arabic\.core\.[a-f0-9]{16}\.woff2/);
   const fontMap=JSON.parse(readFileSync(join(out,'assets/fonts/core-fonts.json'),'utf8'));

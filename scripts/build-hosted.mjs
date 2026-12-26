@@ -33,7 +33,6 @@ export function buildHosted(site,out,previous){
   mkdirSync(out,{recursive:true});cpSync(site,out,{recursive:true});
   // Hosted pages use the compact common-glyph faces; full original glyphs remain as fallback.
   const hostedCSS=files=>files.map(file=>file==='css/fonts.css'?'css/fonts-core.css':file);
-  const fonts=JSON.parse(readFileSync(join(site,'assets/fonts/core-fonts.json'),'utf8'));
   const pCSS=bundle(site,out,hostedCSS(groups.portfolioCSS),'portfolio','css');
   const pJS=bundle(site,out,groups.portfolioJS,'portfolio','js');
   const scene=bundle(site,out,groups.sceneJS,'scene','js');
@@ -45,25 +44,29 @@ export function buildHosted(site,out,previous){
   ]){
     let html=readFileSync(join(site,page),'utf8');
     let cssN=0,jsN=0;
+    // HTML contains the essential UI code and complete design. A high-latency
+    // or lossy connection cannot leave a blank/unplayable page solely because
+    // a separate CSS/JS request stalled. Keep the hashed files for old pages.
+    const inlineCSS=readFileSync(join(out,css),'utf8').replaceAll('../assets/','assets/');
+    const inlineJS=readFileSync(join(out,js),'utf8');
+    if(/<\/style/i.test(inlineCSS)||/<\/script/i.test(inlineJS))throw Error('Unsafe inline shell: '+page);
     html=html.replace(/<link rel="stylesheet" href="([^"]+)">/g,(match,src)=>{
       if(!cssFiles.includes(src.split('?')[0]))return match;
-      return cssN++===0?'<link rel="stylesheet" href="'+css+'">':'';
+      return cssN++===0?'<style data-hosted-shell="'+css+'">'+inlineCSS+'</style>':'';
     });
     html=html.replace(/<script src="([^"]+)" defer><\/script>/g,(match,src)=>{
       if(!jsFiles.includes(src.split('?')[0]))return match;
-      return jsN++===0?'<script src="'+js+'" defer></script>':'';
+      jsN++;return '';
     });
     if(cssN!==cssFiles.length||jsN!==jsFiles.length)throw Error('Unexpected source dependency list: '+page);
+    // Deferred source scripts previously ran after parsing. Preserve that
+    // ordering and execute once when all static markup is available.
+    html=html.replace('</body>',()=>'<script data-hosted-shell="'+js+'">document.addEventListener("DOMContentLoaded",function(){\n'+inlineJS+'\n},{once:true});</script>\n</body>');
     if(page==='index.html')html=html.replace('<html lang="fa" dir="rtl">','<html lang="fa" dir="rtl" data-webgl-src="'+scene+'">');
-    // Never preload a Persian face during an English visit. The early locale
-    // script has already read the URL/storage; preload only the primary face.
     html=html.replace(/<link rel="preload"[^>]*as="font"[^>]*>\s*/g,'');
-    const primary='<script data-hosted-only>(function(){var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="anonymous";l.href=document.documentElement.lang==="en"?'+JSON.stringify(fonts['vazirmatn-latin.woff2'])+':'+JSON.stringify(fonts['vazirmatn-arabic.woff2'])+';document.head.appendChild(l)})();</script>';
-    // The games script is already discovered in the head. Avoid preloading a
-    // font ahead of it; the stylesheet discovers the compact faces itself.
-    // The portfolio script is at the end of the document, so discover it
-    // early alongside the stylesheet rather than waiting for the body parser.
-    if(page==='index.html')html=html.replace('<link rel="stylesheet" href="'+css+'">','<link rel="stylesheet" href="'+css+'">\n<link rel="preload" as="script" href="'+js+'" fetchpriority="high">\n'+primary+'\n<link rel="preload" href="'+fonts['syne-latin.woff2']+'" as="font" type="font/woff2" crossorigin>');
+    // The inline stylesheet is discovered before the body and can request
+    // the compact faces itself. Avoid preloads competing with the streamed
+    // HTML (which now contains the interactive code) on very slow links.
     // The drawer avatar is 68 CSS pixels. Serve pixel-identical lossless
     // downsampled derivatives at 1x/2x; preserve original for higher densities
     // and the full-sized About portrait. Offline export remains untouched.

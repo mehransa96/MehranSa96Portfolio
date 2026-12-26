@@ -67,3 +67,45 @@ was available. Smart Tiered Cache is zone-wide and does not accelerate the
 Workers Cache API; left untouched because the zone also hosts another
 proxied subdomain. See https://developers.cloudflare.com/workers/runtime-apis/cache/
 and https://developers.cloudflare.com/cache/how-to/tiered-cache/.
+
+## 2026-12-26: resilient first display on lossy/high-latency VPN links
+
+User reported blank or incomplete pages even after CDN caching was improved.
+Reproduced an important failure mode in Chromium by allowing each HTML document
+but aborting every separate stylesheet, script, font and image request. Old
+hosted page had no dark CSS background, zero generated project cards and zero
+game tiles. Updated page kept the dark design, rendered all 19 projects, created
+16 game tiles, and supported menu navigation, Memory and Sky Flight flight start.
+The test deliberately does not claim to reproduce the user's actual VPN route.
+
+Hosted HTML now includes the complete minified CSS and essential JavaScript.
+The bootstrap runs once at DOMContentLoaded, with source order preserved.
+Fonts use existing swap/fallback; Three.js still loads on demand, including the
+existing graceful canvas fallback when that optional resource fails. Old hashed
+CSS/JS remain published; offline build/source remain unchanged. Early font
+preloads from the old external-bundle design were removed so the streamed
+HTML and app initialization do not have competing downloads.
+The first page body is larger (portfolio gzip ~72 KB rather than ~11 KB) but
+the combined initial transfer is slightly smaller, and two essential network
+requests are eliminated. On revisits after HTML freshness expires, a full
+uncached HTML response is larger; normal conditional revalidation still works.
+This trade-off prioritizes successful first display on unreliable tunnels.
+
+Local validation: 26 automated tests; original desktop/mobile browser checks,
+3D renderer, bilingual display, full font metrics, responsive portraits and
+the new deliberate network failure scenario. Locale-rotation tests now await
+the actual language transition callback before checking the same expected label.
+
+Final controlled cold-cache profile (400ms latency, 60,000 bytes/s download,
+4x CPU throttling, 390x844 mobile DPR2, gzip, three alternating samples):
+
+| Page | First paint | Full load | DOMContentLoaded | Initial bytes | Requests |
+|---|---:|---:|---:|---:|---:|
+| Portfolio | 2636 → 900ms | 5320 → 4626ms | 3300 → 3585ms | 236233 → 235383 | 12 → 10 |
+| Games | 1560 → 604ms | 2723 → 2148ms | 1568 → 872ms | 89275 → 88805 | 7 → 5 |
+
+The priority is first visible content and resilience to failed subrequests;
+portfolio DOMContentLoaded was modestly later despite faster first paint and
+full load. Internal candidate with old font preloads had substantially slower
+initialization; the final no-preload variant improved all three medians in the
+separate comparison. These lab results are not a guarantee on every VPN.

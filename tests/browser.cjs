@@ -155,10 +155,10 @@ for(const width of [320,360,390,1366]){
    a.equal(await label.count(),1);a.equal(await label.textContent(),fa[i]);
    a.ok(await label.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.width>0;}));
  }
- await rot.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await rot.locator('#langBtn').click();
+ await rot.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await rot.locator('#langBtn').click();await rot.waitForFunction(()=>document.documentElement.lang==='en');
  a.equal(await label.count(),1);a.equal(await label.textContent(),en[2]);
  await rot.locator('[data-seg="0"]').click();a.equal(await label.count(),1);a.equal(await label.textContent(),en[0]);
- await rot.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await rot.locator('#langBtn').click();
+ await rot.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await rot.locator('#langBtn').click();await rot.waitForFunction(()=>document.documentElement.lang==='fa');
  a.equal(await label.count(),1);a.equal(await label.textContent(),fa[0]);
  if(width===360)await rot.screenshot({path:'/tmp/gmtec-rotator-mobile-fixed.png'});
  await rot.close();console.log('PASS focus rotator: no overlapping labels at '+width+'px');
@@ -179,5 +179,33 @@ for(const scale of [1,2,3]){
  await page.close();
 }
 console.log('PASS responsive avatar, full portrait at 1x/2x/3x');
+// Simulate a lossy tunnel that can deliver the HTML document but drops
+// separate CSS, scripts, fonts and images. The essential interface must work
+// without those requests; enhanced 3D/photographs/fonts can load when available.
+const tunnel=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+tunnel.on('pageerror',e=>errors.push(e.message));
+let blocked=0;
+await tunnel.route('**/*',route=>{
+ const type=route.request().resourceType();
+ if(['stylesheet','script','font','image'].includes(type)){blocked++;return route.abort('failed');}
+ return route.continue();
+});
+await tunnel.goto(base+'/index.html?lang=fa',{waitUntil:'domcontentloaded'});
+await tunnel.locator('#pjCards .pcard').first().waitFor({state:'attached'});
+a.ok(await tunnel.locator('#heroName').isVisible());
+a.equal(await tunnel.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(6, 10, 10)');
+a.ok(await tunnel.locator('#pjCards .pcard').count()>0);
+await tunnel.locator('#menuBtn').click();
+a.ok(await tunnel.locator('#mmenu .games-link').isVisible());
+await tunnel.locator('#mmenu .games-link').click();
+await tunnel.waitForURL('**/games.html?lang=fa');
+a.equal(await tunnel.locator('#board .tile').count(),16);
+await tunnel.locator('[data-game="memory"]').click();a.equal(await tunnel.locator('#board .cell').count(),16);
+await tunnel.locator('[data-game="bird"]').click();a.equal(await tunnel.locator('#stage-state').textContent(),'آماده پرواز');
+a.ok(await tunnel.locator('.flight-scene').isVisible());
+await tunnel.locator('#bird-flap').click();a.ok(await tunnel.locator('.flight-overlay').isHidden());
+a.ok(blocked>0,'fault injection must actually block requests');
+await tunnel.close();
+console.log('PASS lossy tunnel: inline design, projects, navigation and games with external assets blocked');
 await browser.close();a.deepEqual(errors,[]);console.log('PASS browser console errors: 0');
 })().catch(e=>{console.error(e);process.exit(1)});

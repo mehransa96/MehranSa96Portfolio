@@ -38,8 +38,10 @@ npm test
 npm run build:hosted  # _site/
 ```
 
-Hosted CSS and JavaScript are syntax-aware minified, content-hashed bundles. The
-already-minified full WebGL scene is intentionally kept unchanged. The readable
+The hosted HTML includes syntax-aware minified CSS and essential JavaScript,
+so the UI does not depend on separately downloaded styles or game logic.
+Content-hashed bundles remain published for earlier cached pages and the
+already-minified full WebGL scene loads on demand. The readable
 source, offline export, translations, artwork and game behavior are unchanged.
 The 68px drawer avatar uses lossless, resolution-matched 1x/2x derivatives;
 higher density screens and the full-size About portrait keep the original.
