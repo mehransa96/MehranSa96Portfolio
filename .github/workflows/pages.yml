@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install pinned build tooling
+        run: npm ci
       - name: Test game rules and proxy
         run: npm test
       - name: Build standalone and optimized hosted output
@@ -40,10 +42,16 @@ jobs:
           mkdir -p /tmp/gmtec-before
           if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
             git cat-file -e "$BEFORE_SHA^{commit}" || git fetch --depth=1 origin "$BEFORE_SHA"
-            git archive "$BEFORE_SHA" site scripts | tar -x -C /tmp/gmtec-before
+            git archive "$BEFORE_SHA" site scripts package.json | tar -x -C /tmp/gmtec-before
+            if git cat-file -e "$BEFORE_SHA:package-lock.json" 2>/dev/null; then
+              git show "$BEFORE_SHA:package-lock.json" >/tmp/gmtec-before/package-lock.json
+              npm ci --prefix /tmp/gmtec-before
+            fi
           else
             cp -r site /tmp/gmtec-before/site
             cp -r scripts /tmp/gmtec-before/scripts
+            cp package.json package-lock.json /tmp/gmtec-before/
+            npm ci --prefix /tmp/gmtec-before
           fi
           if [ -f /tmp/gmtec-before/scripts/build-hosted.mjs ]; then
             node /tmp/gmtec-before/scripts/build-hosted.mjs /tmp/gmtec-before/site /tmp/gmtec-before/published

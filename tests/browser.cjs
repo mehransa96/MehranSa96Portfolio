@@ -163,5 +163,21 @@ for(const width of [320,360,390,1366]){
  if(width===360)await rot.screenshot({path:'/tmp/gmtec-rotator-mobile-fixed.png'});
  await rot.close();console.log('PASS focus rotator: no overlapping labels at '+width+'px');
 }
+// Hosted drawer chooses the appropriately sized lossless avatar while the
+// About section and high-density displays keep the original portrait.
+for(const scale of [1,2,3]){
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:scale,isMobile:true,hasTouch:true});
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/index.html?lang=fa');
+ await page.locator('#menuBtn').click();
+ await page.waitForFunction(()=>document.querySelector('.dr-ava img').naturalWidth>0);
+ const actual=await page.locator('.dr-ava img').evaluate(el=>new URL(el.currentSrc).pathname.split('/').at(-1));
+ a.equal(actual,scale===1?'portrait-avatar-68.webp':scale===2?'portrait-avatar-136.webp':'portrait.webp');
+ await page.locator('#drawerClose').click();
+ await page.locator('.ab__img img').scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>document.querySelector('.ab__img img').naturalWidth===484);
+ await page.close();
+}
+console.log('PASS responsive avatar, full portrait at 1x/2x/3x');
 await browser.close();a.deepEqual(errors,[]);console.log('PASS browser console errors: 0');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -2,6 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,existsSync,rmSync,writeFileSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';import {join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
 import {buildHosted} from '../scripts/build-hosted.mjs';
 test('hosted build bundles both pages with correct content hashes, retains previous assets and original sources',()=>{
  const base=mkdtempSync(join(tmpdir(),'gmtec-build-')),out=join(base,'out'),prev=join(base,'prev');
@@ -14,6 +15,9 @@ test('hosted build bundles both pages with correct content hashes, retains previ
   const home=readFileSync(join(out,'index.html'),'utf8'),games=readFileSync(join(out,'games.html'),'utf8');
   assert.match(home,/data-webgl-src="js\/scene\.bundle\./);
   for(const html of [home,games]){assert.equal((html.match(/rel="stylesheet"/g)||[]).length,1);assert.equal((html.match(/<script src="/g)||[]).length,1);}
+  assert.match(home,/portrait-avatar-68\.webp 68w, assets\/portrait-avatar-136\.webp 136w, assets\/portrait\.webp 484w" sizes="68px"/);
+  assert.match(home,/<img src="assets\/portrait\.webp" alt="مهران سبزعلی" width="484" height="484"/);
+  for(const name of ['portrait-avatar-68.webp','portrait-avatar-136.webp'])assert.ok(readFileSync(join(out,'assets',name)).length<readFileSync(join(out,'assets/portrait.webp')).length);
   assert.match(home,/vazirmatn-arabic\.core\.[a-f0-9]{16}\.woff2/);assert.match(home,/rel="preload" as="script"/);
   for(const html of [home,games])assert.match(html,/srcset="assets\/logo-small\.webp"/);
   for(const css of [result.pCSS,result.gCSS])assert.match(readFileSync(join(out,css),'utf8'),/vazirmatn-arabic\.core\.[a-f0-9]{16}\.woff2/);
@@ -22,5 +26,19 @@ test('hosted build bundles both pages with correct content hashes, retains previ
   assert.ok(readFileSync(join(out,'assets/logo-small.webp')).length<readFileSync(join(out,'assets/logo-small.png')).length);
   assert.ok(existsSync(join(out,'js/games.bundle.0000000000000000.js')));assert.ok(existsSync(join(out,'js/games.js')));
   assert.ok(readFileSync('site/assets/logo-small.png').length<readFileSync('site/assets/logo.png').length*.3);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test('hosted minification reduces compressed CSS/JS without touching the full WebGL scene',()=>{
+ const base=mkdtempSync(join(tmpdir(),'gmtec-minify-'));
+ try{
+  const result=buildHosted('site',base);
+  const groups={pCSS:['css/fonts-core.css','css/main.css','css/studio.css'],gCSS:['css/fonts-core.css','css/games.css'],pJS:['js/knot.js','js/hero.js','js/projects-data.js','js/visuals.js','js/main.js'],gJS:['js/game-engine.js','js/games.js'],scene:['vendor/three.min.js','js/core3d.js']};
+  for(const [key,files] of Object.entries(groups)){
+   const source=files.map(path=>readFileSync(join('site',path),'utf8')).join(key.endsWith('CSS')?'\n':'\n;\n');
+   const output=readFileSync(join(base,result[key]),'utf8');
+   if(key==='scene')assert.equal(output,source);
+   else assert.ok(gzipSync(output).length<gzipSync(source).length*.98,key+' compressed bytes');
+  }
  }finally{rmSync(base,{recursive:true,force:true});}
 });

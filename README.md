@@ -30,6 +30,22 @@ npm run serve   # optional: preview site/ at http://localhost:8080 (needs http-s
 
 To host the single-file version, rename `dist/portfolio-fa-standalone.html` to `index.html` and upload it.
 
+## Build optimized hosted output
+
+```sh
+npm ci
+npm test
+npm run build:hosted  # _site/
+```
+
+Hosted CSS and JavaScript are syntax-aware minified, content-hashed bundles. The
+already-minified full WebGL scene is intentionally kept unchanged. The readable
+source, offline export, translations, artwork and game behavior are unchanged.
+The 68px drawer avatar uses lossless, resolution-matched 1x/2x derivatives;
+higher density screens and the full-size About portrait keep the original.
+Regenerate the derivatives with `python scripts/build-avatar.py` (Pillow)
+whenever the source portrait changes.
+
 ## Behaviour notes
 
 - Header icons: round, Telegram-style buttons with an ink ripple and a small reaction per icon (the paper plane takes off, the search lens wiggles, the language coin flips).
@@ -41,7 +57,7 @@ To host the single-file version, rename `dist/portfolio-fa-standalone.html` to `
 
 ## GitHub Pages
 
-`.github/workflows/pages.yml` publishes `site/` (plus the single-file build at `/standalone.html`) on every push to `main`.
+`.github/workflows/pages.yml` publishes optimized `_site/` (plus the single-file build at `/standalone.html`) on every push to `main`.
 One-time setup in the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 Pages on a private repository needs a paid GitHub plan; on the free plan, make the repository public first.
 

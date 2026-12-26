@@ -2,6 +2,7 @@
 import {cpSync, mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync, copyFileSync} from 'node:fs';
 import {join, resolve, dirname} from 'node:path';
 import {createHash} from 'node:crypto';
+import {transformSync} from 'esbuild';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const groups={
@@ -13,7 +14,14 @@ const groups={
 };
 const semicolon='\n;\n';
 function bundle(site,out,files,label,ext){
-  const code=files.map(file=>readFileSync(join(site,file),'utf8')).join(ext==='js'?semicolon:'\n');
+  const source=files.map(file=>readFileSync(join(site,file),'utf8')).join(ext==='js'?semicolon:'\n');
+  // Use a syntax-aware minifier, not regexes. The vendor scene is already
+  // minified and re-minifying it increases compressed transfer size.
+  // Preserve legal comments and non-ASCII site copy; do not rename public properties.
+  const code=label==='scene'?source:transformSync(source,{
+    loader:ext,minifyWhitespace:true,minifyIdentifiers:ext==='js',
+    legalComments:'inline',charset:'utf8'
+  }).code;
   const hash=createHash('sha256').update(code).digest('hex').slice(0,16);
   const relative=(ext==='js'?'js/':'css/')+label+'.bundle.'+hash+'.'+ext;
   writeFileSync(join(out,relative),code);
@@ -56,6 +64,10 @@ export function buildHosted(site,out,previous){
     // The portfolio script is at the end of the document, so discover it
     // early alongside the stylesheet rather than waiting for the body parser.
     if(page==='index.html')html=html.replace('<link rel="stylesheet" href="'+css+'">','<link rel="stylesheet" href="'+css+'">\n<link rel="preload" as="script" href="'+js+'" fetchpriority="high">\n'+primary+'\n<link rel="preload" href="'+fonts['syne-latin.woff2']+'" as="font" type="font/woff2" crossorigin>');
+    // The drawer avatar is 68 CSS pixels. Serve pixel-identical lossless
+    // downsampled derivatives at 1x/2x; preserve original for higher densities
+    // and the full-sized About portrait. Offline export remains untouched.
+    if(page==='index.html')html=html.replace('<img src="assets/portrait.webp" alt="" width="64" height="64"', '<img src="assets/portrait.webp" srcset="assets/portrait-avatar-68.webp 68w, assets/portrait-avatar-136.webp 136w, assets/portrait.webp 484w" sizes="68px" alt="" width="64" height="64"');
     // The WebP derivative is pixel-identical to the existing PNG. Keep the
     // PNG as the favicon and a fallback for clients without WebP support.
     html=html.replace(/<img\b[^>]*\bsrc="assets\/logo-small\.png"[^>]*>/g,img=>'<picture><source type="image/webp" srcset="assets/logo-small.webp">'+img+'</picture>');

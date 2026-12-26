@@ -20,18 +20,22 @@ function serve(dir){
  });
  return new Promise(resolve=>s.listen(0,'127.0.0.1',()=>resolve({s,url:'http://127.0.0.1:'+s.address().port})));
 }
+const rounds=Number(process.env.PERF_ROUNDS||3);
+const downloadThroughput=Number(process.env.PERF_DOWNLOAD_BPS||200000);
+if(!Number.isFinite(downloadThroughput)||downloadThroughput<10000)throw Error('Invalid PERF_DOWNLOAD_BPS');
+if(!Number.isInteger(rounds)||rounds<3||rounds>15||rounds%2===0)throw Error('PERF_ROUNDS must be an odd integer from 3 to 15');
 const median=arr=>arr.slice().sort((a,b)=>a-b)[Math.floor(arr.length/2)];
 (async()=>{
  const baseline=await serve(process.argv[2]),candidate=await serve(process.argv[3]);
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
  try{
   for(const pagePath of ['index.html?lang=fa','games.html?lang=fa']){
    const samples={before:[],after:[]};
-   for(let i=0;i<3;i++)for(const [name,fixture] of (i===1?[['after',candidate],['before',baseline]]:[['before',baseline],['after',candidate]])){
+   for(let i=0;i<rounds;i++)for(const [name,fixture] of (i%2===1?[['after',candidate],['before',baseline]]:[['before',baseline],['after',candidate]])){
     const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
     const p=await context.newPage(),cdp=await context.newCDPSession(p);
     await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
-    await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:120,downloadThroughput:200000,uploadThroughput:80000,connectionType:'cellular3g'});
+    await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:120,downloadThroughput,uploadThroughput:80000,connectionType:'cellular3g'});
     await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
     await p.addInitScript(()=>{window.__lcp=0;try{new PerformanceObserver(l=>{const x=l.getEntries().at(-1);if(x)window.__lcp=x.startTime;}).observe({type:'largest-contentful-paint',buffered:true});}catch{}});
     await p.goto(fixture.url+'/'+pagePath,{waitUntil:'load',timeout:60000});
@@ -52,7 +56,7 @@ const median=arr=>arr.slice().sort((a,b)=>a-b)[Math.floor(arr.length/2)];
    if(unbundled){a.ok(after.requests<before.requests,'initial resource requests must decrease');a.ok(after.encoded<before.encoded,'initial encoded bytes must decrease');}
    else {a.ok(after.requests<=before.requests+2,'resource budget regression');a.ok(after.encoded<=before.encoded*1.12,'encoded size budget regression');}
 
-   console.log('PERF '+JSON.stringify({page:pagePath,before,after,samples}));
+   console.log('PERF '+JSON.stringify({page:pagePath,downloadThroughput,before,after,samples}));
    // This migration specifically targets substantially lower transfer volume.
    if(!fs.existsSync(path.join(process.argv[2],'assets/fonts/core-fonts.json'))&&fs.existsSync(path.join(process.argv[3],'assets/fonts/core-fonts.json')))a.ok(after.encoded<before.encoded*.92,'expected at least 8% fewer initial bytes with core fonts');
   }
