@@ -104,7 +104,17 @@ await narrow.close();console.log('PASS viewport 320 / reduced motion / focus mod
 const home=await browser.newPage({viewport:{width:1366,height:900}});
 home.on('pageerror',e=>errors.push(e.message));
 await home.goto(base+'/index.html?lang=fa');
-a.equal(await home.locator('.fcard').count(),3);a.equal(await home.locator('.pcard').count(),19);
+a.equal(await home.locator('.fcard').count(),4);a.equal(await home.locator('.pcard').count(),9);
+a.equal(await home.locator('#featCount').textContent(),'FEATURED · 04');
+a.equal(await home.locator('.pcard__badge').count(),9);
+a.equal(await home.locator('#archTabs [role="tab"]').count(),4);
+a.ok((await home.locator('#pjCards').innerText()).includes('PowerVoice'));
+a.ok(!(await home.locator('#pjCards').innerText()).includes('freellmapi'));
+await home.locator('.pcard[data-pj="25"] .pcard__go').click();
+await home.locator('#pjDet').waitFor({state:'visible'});
+a.equal(await home.locator('#pjDet a[href="https://github.com/mehransa96/GMTask/releases/tag/v2.0.0"]').count(),1);
+a.match(await home.locator('#pjDet').innerText(),/۲٫۰٫۰/);
+await home.locator('#sheetClose').click();
 // Featured SVGs use the same viewport-aware build as overview cards, not removal.
 await home.locator('.fcard').first().scrollIntoViewIfNeeded();await home.locator('.fcard').first().locator('.vis').waitFor({state:'attached'});
 await home.locator('.fcard').last().scrollIntoViewIfNeeded();await home.locator('.fcard').last().locator('.vis').waitFor({state:'attached'});
@@ -129,7 +139,7 @@ console.log('PASS core font metrics and full-font fallback');
 a.ok(await home.locator('#knot').evaluate(el=>el.width>0&&el.height>0));
 await home.locator('.pcard').first().scrollIntoViewIfNeeded();await home.locator('.pcard').first().locator('.vis').waitFor({state:'attached'});
 await home.locator('.pcard').last().scrollIntoViewIfNeeded();await home.locator('.pcard').last().locator('.vis').waitFor({state:'attached'});
-await home.locator('[data-filter="ai"]').click();a.ok(await home.locator('.pcard').count()<19);
+await home.locator('[data-filter="ai"]').click();a.ok(await home.locator('.pcard').count()<9);
 await home.locator('.pcard__go').first().click();await home.locator('#pjDet').waitFor({state:'visible'});
 await home.locator('#sheetClose').click();await home.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await home.locator('#langBtn').click();a.equal(await home.locator('html').getAttribute('lang'),'en');
 const sceneSrc=await home.locator('html').getAttribute('data-webgl-src');
@@ -143,8 +153,8 @@ for(const width of [320,360,390,1366]){
  await rot.goto(base+'/index.html?lang=fa');
  const label=rot.locator('#heroRot .rot__w');
  a.equal(await label.count(),1);
- const fa=['هوش مصنوعی و LLM','امنیت سایبری','پایگاه داده و SQL Server','IoT و فول‌استک'];
- const en=['AI & LLM systems','Cyber security','Databases & SQL Server','IoT & full-stack'];
+ const fa=['هوش مصنوعی و LLM','امنیت و پایداری سامانه','پایگاه داده و SQL Server','یکپارچه‌سازی سامانه‌ها'];
+ const en=['AI & LLM systems','Security & reliability','Databases & SQL Server','System integration'];
  // Track the actual automatic timer on one narrow viewport.
  if(width===360){
    await rot.waitForFunction(()=>document.documentElement.dataset.focus==='1',{},{timeout:16000});
@@ -194,7 +204,7 @@ await tunnel.goto(base+'/index.html?lang=fa',{waitUntil:'domcontentloaded'});
 await tunnel.locator('#pjCards .pcard').first().waitFor({state:'attached'});
 a.ok(await tunnel.locator('#heroName').isVisible());
 a.equal(await tunnel.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(6, 10, 10)');
-a.ok(await tunnel.locator('#pjCards .pcard').count()>0);
+a.equal(await tunnel.locator('#pjCards .pcard').count(),9);
 await tunnel.locator('#menuBtn').click();
 a.ok(await tunnel.locator('#mmenu .games-link').isVisible());
 await tunnel.locator('#mmenu .games-link').click();

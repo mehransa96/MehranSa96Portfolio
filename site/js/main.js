@@ -2,55 +2,319 @@
   'use strict';
 
   var STACK_GROUPS = [
-    { label: 'AI / LLM', items: ['LangChain', 'OpenAI API', 'RAG Pipeline', 'Vector DB', 'Embeddings', 'Prompt Engineering', 'Fine-tuning', 'MCP', 'n8n'] },
-    { label: 'SECURITY', items: ['CEH', 'Pen Testing', 'OWASP Top 10', 'Zero Trust', 'Metasploit', 'Burp Suite', 'Nmap', 'WireGuard'] },
+    { label: 'AI / LLM', items: ['LangChain', 'OpenAI API', 'RAG Pipeline', 'Vector DB', 'Embeddings', 'Prompt Engineering', 'MCP', 'n8n', 'Validation'] },
+    { label: 'SECURITY', items: ['CEH', 'OWASP Top 10', 'Access Control', 'Secure Configuration', 'Secret Scanning', 'TLS', 'Least Privilege'] },
     { label: 'DATABASE', items: ['SQL Server', 'T-SQL', 'SSRS / RDL', 'Query Tuning', 'PostgreSQL', 'Prisma', 'Redis', 'InfluxDB'] },
     { label: 'WEB / BACKEND', items: ['ASP.NET Core', 'C#', 'Python', 'Next.js', 'React', 'Node.js', 'Cloudflare Workers', 'Docker'] },
-    { label: 'IOT / EMBEDDED', items: ['ESP32', 'Arduino C++', 'MQTT', 'WireGuard VPN', 'Raspberry Pi', 'Grafana'] }
+    { label: 'ERP / OPERATIONS', items: ['ERP', 'IIS / ARR', 'Windows Server', 'REST APIs', 'Observability', 'Workflow Automation'] }
   ];
 
   var ARCH = [
-    {
-      fa: 'دستیار گزارش SSRS', en: 'RepBuilderAssis',
-      layers: [
-        { fa: 'پرسش فارسی کاربر', en: 'Natural-language request', edge: 'PROMPT', bodyFa: 'کاربر گزارش مورد نیازش را به زبان فارسی توصیف می‌کند؛ لازم نیست نام جدول یا ساختار دیتابیس را بداند.', bodyEn: 'The user describes the report they need in plain Persian — no table names or schema knowledge required.', inFa: 'جمله فارسی', inEn: 'Persian sentence', outFa: 'درخواست ساخت‌یافته', outEn: 'Structured request', tech: ['Python', 'LLM'] },
-        { fa: 'بازیابی از ایندکس دانشی', en: 'Schema knowledge retrieval', edge: 'RETRIEVE', bodyFa: 'ایندکسی از ساختار دیتابیس سازمان — جدول، ستون، کلید و عنوان فارسی — تا مدل جدول درست را میان هزاران جدول پیدا کند.', bodyEn: 'An index of the organisation’s schema — tables, columns, keys and Persian titles — so the model can find the right table among thousands.', inFa: 'درخواست ساخت‌یافته', inEn: 'Structured request', outFa: 'جدول‌ها و مسیر join', outEn: 'Tables and join paths', tech: ['Vector Index', 'Schema Graph'] },
-        { fa: 'حلقه ایجنت و طرح کوئری', en: 'Agent loop / query plan', edge: 'PLAN', bodyFa: 'ایجنت یک طرح کوئری ساخت‌یافته می‌سازد و در صورت نیاز خودش آن را اصلاح می‌کند.', bodyEn: 'The agent builds a structured query plan and corrects itself when needed.', inFa: 'جدول‌ها و مسیر join', inEn: 'Tables and join paths', outFa: 'طرح کوئری JSON', outEn: 'JSON query plan', tech: ['Agent Loop', 'JSON Plan'] },
-        { fa: 'اعتبارسنجی T-SQL', en: 'Deterministic T-SQL validation', edge: 'VALIDATE', bodyFa: 'کوئری تولیدشده پیش از تحویل اعتبارسنجی می‌شود؛ خروجی مدل بدون بررسی پذیرفته نمی‌شود.', bodyEn: 'The generated query is validated before delivery — model output is never trusted blindly.', inFa: 'طرح کوئری JSON', inEn: 'JSON query plan', outFa: 'T-SQL معتبر', outEn: 'Valid T-SQL', tech: ['T-SQL', 'SQL Server'] },
-        { fa: 'تولید فایل RDL', en: 'RDL generation', edge: 'BUILD', bodyFa: 'خروجی نهایی یک فایل RDL است که Report Builder بدون خطا باز می‌کند.', bodyEn: 'The final output is an RDL file that Report Builder opens without errors.', inFa: 'T-SQL معتبر', inEn: 'Valid T-SQL', outFa: 'فایل RDL آماده', outEn: 'Ready RDL file', tech: ['SSRS / RDL', 'XML'] }
-      ]
-    },
-    {
-      fa: 'پایش IoT', en: 'IoT monitoring',
-      layers: [
-        { fa: 'گره ESP32', en: 'ESP32 node', edge: 'SENSORS', bodyFa: 'برد ESP32 داده حس‌گرها را می‌خواند و وضعیت خروجی‌ها را کنترل می‌کند.', bodyEn: 'The ESP32 board reads sensor data and drives the outputs.', inFa: 'حس‌گر فیزیکی', inEn: 'Physical sensors', outFa: 'بسته تلمتری', outEn: 'Telemetry packet', tech: ['ESP32', 'Arduino C++'] },
-        { fa: 'بروکر MQTT', en: 'MQTT broker', edge: 'PUB / SUB', bodyFa: 'پیام‌ها روی موضوع‌های MQTT منتشر می‌شوند تا مصرف‌کننده‌ها مستقل از یکدیگر بمانند.', bodyEn: 'Messages are published on MQTT topics so consumers stay independent of each other.', inFa: 'بسته تلمتری', inEn: 'Telemetry packet', outFa: 'جریان موضوع‌ها', outEn: 'Topic stream', tech: ['MQTT', 'Mosquitto'] },
-        { fa: 'تونل WireGuard', en: 'WireGuard tunnel', edge: 'ENCRYPTED', bodyFa: 'کل ترافیک داخل تونل رمزنگاری‌شده جابه‌جا می‌شود؛ هیچ پورتی روی اینترنت باز نمی‌ماند.', bodyEn: 'All traffic moves inside an encrypted tunnel — no port is left open on the internet.', inFa: 'جریان موضوع‌ها', inEn: 'Topic stream', outFa: 'جریان امن', outEn: 'Secured stream', tech: ['WireGuard', 'Zero Trust'] },
-        { fa: 'ذخیره سری زمانی', en: 'Time-series store', edge: 'WRITE', bodyFa: 'داده در یک پایگاه سری زمانی نگه داشته می‌شود تا روند بلندمدت قابل تحلیل باشد.', bodyEn: 'Data lands in a time-series database so long-term trends stay analysable.', inFa: 'جریان امن', inEn: 'Secured stream', outFa: 'سری زمانی', outEn: 'Time series', tech: ['InfluxDB'] },
-        { fa: 'داشبورد و هشدار', en: 'Dashboard and alerts', edge: 'QUERY', bodyFa: 'نمودارهای زنده و هشدارهای آستانه‌ای، برای دیدن وضعیت و واکنش سریع.', bodyEn: 'Live charts and threshold alerts for status at a glance and fast response.', inFa: 'سری زمانی', inEn: 'Time series', outFa: 'نمودار و هشدار', outEn: 'Charts and alerts', tech: ['Grafana'] }
-      ]
-    },
-    {
-      fa: 'ایجنت تحلیل وب‌سایت', en: 'site-recon',
-      layers: [
-        { fa: 'نشانی هدف', en: 'Target URL', edge: 'INPUT', bodyFa: 'کار با یک نشانی شروع می‌شود؛ همه مراحل روی دستگاه خود کاربر اجرا می‌شود.', bodyEn: 'It starts with a single URL — every step runs on the user’s own machine.', inFa: 'یک نشانی', inEn: 'One URL', outFa: 'صف پیمایش', outEn: 'Crawl queue', tech: ['CLI'] },
-        { fa: 'پیمایش محلی', en: 'Local crawler', edge: 'FETCH', bodyFa: 'صفحه‌ها به‌صورت محلی خوانده می‌شوند و شواهد خام روی همان دستگاه ذخیره می‌ماند.', bodyEn: 'Pages are fetched locally and raw evidence stays on the same machine.', inFa: 'صف پیمایش', inEn: 'Crawl queue', outFa: 'HTML و دارایی‌ها', outEn: 'HTML and assets', tech: ['Python', 'Headless'] },
-        { fa: 'استخراج و طبقه‌بندی', en: 'Extract and classify', edge: 'PARSE', bodyFa: 'ساختار صفحه، پیام‌ها و سیگنال‌های فنی از محتوا جدا و دسته‌بندی می‌شوند.', bodyEn: 'Page structure, messaging and technical signals are separated and categorised.', inFa: 'HTML و دارایی‌ها', inEn: 'HTML and assets', outFa: 'سیگنال ساخت‌یافته', outEn: 'Structured signals', tech: ['Parser', 'Heuristics'] },
-        { fa: 'تحلیل با مدل زبانی', en: 'LLM analysis', edge: 'REASON', bodyFa: 'مدل سیگنال‌ها را مثل یک مهندس بازاریابی می‌خواند و نقاط قوت و ضعف را توضیح می‌دهد.', bodyEn: 'The model reads those signals like a marketing engineer and explains strengths and gaps.', inFa: 'سیگنال ساخت‌یافته', inEn: 'Structured signals', outFa: 'یافته‌های تحلیلی', outEn: 'Analytical findings', tech: ['LLM', 'Prompt Chain'] },
-        { fa: 'گزارش مستند', en: 'Documented report', edge: 'REPORT', bodyFa: 'خروجی یک گزارش قابل تحویل است که هر ادعا به شواهد محلی وصل می‌شود.', bodyEn: 'The output is a deliverable report where each claim links back to local evidence.', inFa: 'یافته‌های تحلیلی', inEn: 'Analytical findings', outFa: 'گزارش نهایی', outEn: 'Final report', tech: ['Markdown', 'Report Build'] }
-      ]
-    },
-    {
-      fa: 'دستیار کوئری کاوش', en: 'Kavosh query assistant',
-      layers: [
-        { fa: 'بازیابی جدول‌های نامزد', en: 'Candidate retrieval', edge: 'RETRIEVE', bodyFa: 'جدول‌های نامزد با جست‌وجوی فارسی خود برنامه پیدا می‌شوند؛ در این مرحله هیچ مدل زبانی دخالت ندارد.', bodyEn: 'Candidate tables come from the app’s own Persian search — no language model is involved at this stage.', inFa: 'پرسش فارسی', inEn: 'Persian question', outFa: 'جدول‌های نامزد', outEn: 'Candidate tables', tech: ['Full-text Index', 'Persian Stemming'] },
-        { fa: 'انتخاب محدود', en: 'Constrained selection', edge: 'SELECT', bodyFa: 'مدل فقط از میان همان نامزدها انتخاب می‌کند؛ هر نامی که در فهرست نباشد دور ریخته می‌شود.', bodyEn: 'The model may only choose among those candidates; any name outside the list is discarded.', inFa: 'جدول‌های نامزد', inEn: 'Candidate tables', outFa: 'جدول‌های منتخب', outEn: 'Chosen tables', tech: ['LLM', 'Allow-list'] },
-        { fa: 'زمینه‌سازی', en: 'Grounding', edge: 'GROUND', bodyFa: 'ستون‌ها، کلیدها، مقادیر کددار و شرط‌های JOIN از ایندکس بیرون کشیده می‌شوند؛ مدل JOIN نمی‌سازد، JOIN به او داده می‌شود.', bodyEn: 'Columns, keys, coded values and JOIN conditions are pulled from the index — the model never invents a JOIN, it is given one.', inFa: 'جدول‌های منتخب', inEn: 'Chosen tables', outFa: 'زمینه دقیق', outEn: 'Exact context', tech: ['SQLite Index', 'Join Graph'] },
-        { fa: 'نگارش کوئری', en: 'Drafting', edge: 'DRAFT', bodyFa: 'مدل با همین زمینه کوئری T-SQL را می‌نویسد.', bodyEn: 'The model writes the T-SQL query from that context alone.', inFa: 'زمینه دقیق', inEn: 'Exact context', outFa: 'پیش‌نویس T-SQL', outEn: 'T-SQL draft', tech: ['OpenAI / Gemini / Anthropic'] },
-        { fa: 'بازبینی و تصحیح', en: 'Verify and retry', edge: 'VERIFY', bodyFa: 'هر نام جدول، ستون و مسیر JOIN با ساختار واقعی سنجیده می‌شود؛ متن ایراد به مدل برمی‌گردد تا دور بعد تصحیح کند.', bodyEn: 'Every table, column and JOIN path is checked against the real schema; the error text goes back to the model for the next round.', inFa: 'پیش‌نویس T-SQL', inEn: 'T-SQL draft', outFa: 'کوئری تأییدشده', outEn: 'Verified query', tech: ['sqlglot', 'Schema Check'] }
-      ]
-    }
-  ];
+  {
+    "fa": "پایش زیرساخت",
+    "en": "RSM diagnostics",
+    "layers": [
+      {
+        "fa": "انتخاب محیط",
+        "en": "Environment selection",
+        "edge": "SCOPE",
+        "bodyFa": "کارشناس محیط مجاز و منابع لازم را مشخص می‌کند.",
+        "bodyEn": "The operator identifies the authorised environment and necessary sources.",
+        "inFa": "محیط مجاز",
+        "inEn": "Authorised environment",
+        "outFa": "محدوده بررسی",
+        "outEn": "Diagnostic scope",
+        "tech": [
+          "Windows",
+          "SQL Server"
+        ]
+      },
+      {
+        "fa": "جمع‌آوری فقط‌خواندنی",
+        "en": "Read-only collection",
+        "edge": "COLLECT",
+        "bodyFa": "شاخص‌های دیتابیس و سیستم‌عامل بدون تغییر تنظیمات جمع‌آوری می‌شوند.",
+        "bodyEn": "Database and OS metrics are collected without changing settings.",
+        "inFa": "منابع مجاز",
+        "inEn": "Approved sources",
+        "outFa": "شواهد تشخیصی",
+        "outEn": "Diagnostic evidence",
+        "tech": [
+          "T-SQL",
+          "IIS",
+          "Redis"
+        ]
+      },
+      {
+        "fa": "همبستگی علائم",
+        "en": "Correlate symptoms",
+        "edge": "CORRELATE",
+        "bodyFa": "انتظارهای SQL، منابع و وضعیت وب برای یافتن سرنخ بررسی می‌شوند.",
+        "bodyEn": "SQL waits, resource metrics and web health are compared for clues.",
+        "inFa": "شواهد",
+        "inEn": "Evidence",
+        "outFa": "سرنخ فنی",
+        "outEn": "Technical clues",
+        "tech": [
+          "Metrics",
+          "Baseline"
+        ]
+      },
+      {
+        "fa": "نمایش و گزارش",
+        "en": "Dashboard & report",
+        "edge": "REPORT",
+        "bodyFa": "نتایج جمع‌آوری و برای تصمیم کارشناس گزارش می‌شوند؛ گزارش تضمین تشخیص خودکار نیست.",
+        "bodyEn": "Findings are organized for operator review; a report is not an automatic diagnosis guarantee.",
+        "inFa": "یافته‌ها",
+        "inEn": "Findings",
+        "outFa": "گزارش فارسی/انگلیسی",
+        "outEn": "Bilingual report",
+        "tech": [
+          "PDF",
+          "HTML"
+        ]
+      }
+    ]
+  },
+  {
+    "fa": "مدیریت کار GMTask",
+    "en": "GMTask offline data",
+    "layers": [
+      {
+        "fa": "ورود کار و یادداشت",
+        "en": "Task and note input",
+        "edge": "INPUT",
+        "bodyFa": "کاربر داده‌های شخصی خود را در رابط فارسی ثبت می‌کند.",
+        "bodyEn": "Users enter personal data in the Persian-first workspace.",
+        "inFa": "کاربر",
+        "inEn": "User",
+        "outFa": "رکورد محلی",
+        "outEn": "Local record",
+        "tech": [
+          "Kotlin",
+          "Compose"
+        ]
+      },
+      {
+        "fa": "ذخیره محلی",
+        "en": "Local storage",
+        "edge": "STORE",
+        "bodyFa": "اطلاعات بدون نیاز به اینترنت در دیتابیس محلی نگهداری می‌شوند.",
+        "bodyEn": "Information is stored locally without requiring internet.",
+        "inFa": "رکورد",
+        "inEn": "Record",
+        "outFa": "دیتابیس محلی",
+        "outEn": "Local database",
+        "tech": [
+          "Room",
+          "SQLite"
+        ]
+      },
+      {
+        "fa": "یادآور و تقویم",
+        "en": "Reminders & calendar",
+        "edge": "PLAN",
+        "bodyFa": "تاریخ جلالی و یادآورها بر اساس وضعیت محلی محاسبه می‌شوند.",
+        "bodyEn": "Jalali dates and reminders are derived from local state.",
+        "inFa": "کار و تاریخ",
+        "inEn": "Task and date",
+        "outFa": "برنامه روز",
+        "outEn": "Daily plan",
+        "tech": [
+          "Jalali",
+          "WorkManager"
+        ]
+      },
+      {
+        "fa": "پشتیبان و مهاجرت",
+        "en": "Backup & migration",
+        "edge": "BACKUP",
+        "bodyFa": "فایل پشتیبان قابل انتقال با آزمون بازیابی؛ تطابق امضا هنگام ارتقا ضروری است.",
+        "bodyEn": "Portable backup with restore tests; signature compatibility matters for upgrades.",
+        "inFa": "داده محلی",
+        "inEn": "Local data",
+        "outFa": "پشتیبان JSON",
+        "outEn": "JSON backup",
+        "tech": [
+          "JSON",
+          "Android"
+        ]
+      },
+      {
+        "fa": "انتشار امضاشده",
+        "en": "Signed release",
+        "edge": "RELEASE",
+        "bodyFa": "بسته نهایی اندروید ساخته، امضا و در انتشار عمومی ارائه می‌شود.",
+        "bodyEn": "The final Android package is built, signed and published.",
+        "inFa": "کد و آزمون",
+        "inEn": "Code and tests",
+        "outFa": "APK امضاشده",
+        "outEn": "Signed APK",
+        "tech": [
+          "GitHub Actions",
+          "APK"
+        ]
+      }
+    ]
+  },
+  {
+    "fa": "کاوش دیتابیس",
+    "en": "Schema exploration",
+    "layers": [
+      {
+        "fa": "ایندکس ساختار نمونه",
+        "en": "Sample schema index",
+        "edge": "INDEX",
+        "bodyFa": "در دموی عمومی از ساختار ساختگی استفاده می‌شود، نه داده واقعی سازمان.",
+        "bodyEn": "The public example uses fictional schema data rather than proprietary records.",
+        "inFa": "ساختار ساختگی",
+        "inEn": "Synthetic schema",
+        "outFa": "ایندکس محلی",
+        "outEn": "Local index",
+        "tech": [
+          "SQLite"
+        ]
+      },
+      {
+        "fa": "جست‌وجوی فارسی",
+        "en": "Persian search",
+        "edge": "RETRIEVE",
+        "bodyFa": "جست‌وجوی محلی نامزدها را از ایندکس پیدا می‌کند.",
+        "bodyEn": "Local search retrieves candidates from the index.",
+        "inFa": "پرسش",
+        "inEn": "Query",
+        "outFa": "نامزدهای معتبر",
+        "outEn": "Candidates",
+        "tech": [
+          "Persian search"
+        ]
+      },
+      {
+        "fa": "گراف روابط",
+        "en": "Relationship graph",
+        "edge": "GRAPH",
+        "bodyFa": "روابط تعریف‌شده برای انتخاب مسیر نمایش داده می‌شوند.",
+        "bodyEn": "Declared relationships are visualized to inspect join paths.",
+        "inFa": "نامزدها",
+        "inEn": "Candidates",
+        "outFa": "مسیر روابط",
+        "outEn": "Relationship path",
+        "tech": [
+          "Graph",
+          "D3.js"
+        ]
+      },
+      {
+        "fa": "پیشنهاد محدود",
+        "en": "Constrained suggestion",
+        "edge": "DRAFT",
+        "bodyFa": "پیشنهاد T-SQL فقط در محدوده ساختار تعریف‌شده تهیه می‌شود.",
+        "bodyEn": "T-SQL suggestions are limited to the declared structure.",
+        "inFa": "زمینه ساختار",
+        "inEn": "Schema context",
+        "outFa": "پیشنهاد",
+        "outEn": "Suggestion",
+        "tech": [
+          "T-SQL",
+          "LLM"
+        ]
+      },
+      {
+        "fa": "بازبینی",
+        "en": "Review",
+        "edge": "VERIFY",
+        "bodyFa": "پیشنهاد قبل از استفاده باید در محیط مجاز بازبینی شود.",
+        "bodyEn": "Suggestions require review in an authorised environment.",
+        "inFa": "پیشنهاد",
+        "inEn": "Suggestion",
+        "outFa": "نتیجه بازبینی",
+        "outEn": "Review result",
+        "tech": [
+          "Schema checks"
+        ]
+      }
+    ]
+  },
+  {
+    "fa": "گزارش‌سازی SSRS",
+    "en": "Report Copilot",
+    "layers": [
+      {
+        "fa": "نیاز گزارش",
+        "en": "Report requirements",
+        "edge": "INPUT",
+        "bodyFa": "شرح گزارش به درخواست ساخت‌یافته تبدیل می‌شود.",
+        "bodyEn": "A report brief becomes a structured request.",
+        "inFa": "شرح کاربر",
+        "inEn": "Brief",
+        "outFa": "درخواست",
+        "outEn": "Request",
+        "tech": [
+          "Prompt"
+        ]
+      },
+      {
+        "fa": "زمینه مجاز",
+        "en": "Authorised context",
+        "edge": "RETRIEVE",
+        "bodyFa": "ساختار نمونه و قواعد معتبر برای طراحی استفاده می‌شوند.",
+        "bodyEn": "Synthetic structure and approved rules inform design.",
+        "inFa": "درخواست",
+        "inEn": "Request",
+        "outFa": "زمینه",
+        "outEn": "Context",
+        "tech": [
+          "Schema index"
+        ]
+      },
+      {
+        "fa": "طرح و اعتبارسنجی",
+        "en": "Plan & validate",
+        "edge": "VALIDATE",
+        "bodyFa": "طرح محدود کوئری از نظر ساختاری بررسی می‌شود؛ اجرای مستقیم انجام نمی‌شود.",
+        "bodyEn": "A constrained query plan is checked structurally; no automatic execution.",
+        "inFa": "زمینه",
+        "inEn": "Context",
+        "outFa": "پیش‌نویس T-SQL",
+        "outEn": "T-SQL draft",
+        "tech": [
+          "T-SQL",
+          "Validator"
+        ]
+      },
+      {
+        "fa": "ساخت RDL",
+        "en": "Generate RDL",
+        "edge": "BUILD",
+        "bodyFa": "ساختار XML گزارش به صورت فایل RDL خروجی می‌گیرد.",
+        "bodyEn": "The report XML is emitted as an RDL file.",
+        "inFa": "طرح گزارش",
+        "inEn": "Report plan",
+        "outFa": "فایل RDL",
+        "outEn": "RDL file",
+        "tech": [
+          "XML",
+          "SSRS"
+        ]
+      },
+      {
+        "fa": "آزمون سازگاری",
+        "en": "Compatibility gate",
+        "edge": "REVIEW",
+        "bodyFa": "باز شدن و Preview در Report Builder 2016 دو آزمون جدا هستند؛ نتیجه آزمون‌نشده تضمین نمی‌شود.",
+        "bodyEn": "Opening and preview in Report Builder 2016 are separate checks; unrun tests are not guaranteed.",
+        "inFa": "فایل RDL",
+        "inEn": "RDL file",
+        "outFa": "نتیجه آزمون",
+        "outEn": "Test result",
+        "tech": [
+          "Report Builder 2016"
+        ]
+      }
+    ]
+  }
+];
 
   var T = {
     fa: { ctx: 'زمینه پروژه', ch: 'چالش‌های فنی', sol: 'رویکرد فنی', resp: 'نقش من', val: 'نتیجه', stack: 'استک', open: 'مشاهده مخزن', searchPh: 'جست‌وجو بین پروژه‌ها و بخش‌ها…', inLabel: 'ورودی', outLabel: 'خروجی', flowOn: 'توقف جریان', flowOff: 'پخش جریان', project: 'پروژه', section: 'بخش', empty: 'نتیجه‌ای پیدا نشد.', isNew: 'جدید', details: 'جزئیات پروژه', more: 'جزئیات', close: 'بستن', prev: 'قبلی', next: 'بعدی', noMatch: 'پروژه‌ای با این مشخصات پیدا نشد.', reset: 'پاک کردن فیلترها', searchPj: 'جست‌وجو در پروژه‌ها، فناوری‌ها…', title: 'مهران سبزعلی | Mehran Sabzali | GMTec' },
@@ -58,8 +322,8 @@
   };
 
   var CATS = {
-    fa: [['all', 'همه'], ['ai', 'هوش مصنوعی'], ['security', 'امنیت'], ['web', 'وب'], ['database', 'پایگاه داده'], ['app', 'اپلیکیشن'], ['iot', 'IoT']],
-    en: [['all', 'All'], ['ai', 'AI'], ['security', 'Security'], ['web', 'Web'], ['database', 'Database'], ['app', 'Apps'], ['iot', 'IoT']]
+    fa: [['all', 'همه'], ['ai', 'هوش مصنوعی'], ['security', 'امنیت'], ['web', 'وب'], ['database', 'پایگاه داده'], ['app', 'اپلیکیشن'], ['integration', 'یکپارچه‌سازی'] ],
+    en: [['all', 'All'], ['ai', 'AI'], ['security', 'Security'], ['web', 'Web'], ['database', 'Database'], ['app', 'Apps'], ['integration', 'Integration']]
   };
 
   var SECTIONS = {
@@ -102,24 +366,14 @@
     var f = state.filter, q = (state.pq || '').trim().toLowerCase();
     return list().filter(function (p) { return inCat(p, f) && matchesQuery(p, q); });
   }
-  // Lighter technical detail for RepBuilderAssis (agreed in the design review).
-  function softenRep(p) {
-    if (!p || p.id !== 6) return p;
-    var fix = function (s) { return typeof s === 'string' ? s.replace(/۳٬۴۲۸ جدول/g, 'هزاران جدول').replace(/3,428 tables/g, 'thousands of tables') : s; };
-    var out = Object.assign({}, p);
-    out.ctx = fix(p.ctx);
-    if (p.ch) out.ch = p.ch.map(fix).filter(function (s) { return !/ایندکس دانشی|knowledge index/i.test(s); });
-    if (p.sol) out.sol = p.sol.map(fix);
-    return out;
-  }
-
   // ---------- Project visuals (site/js/visuals.js) ----------
   function visualFor(p) { return window.GMVisuals ? window.GMVisuals.forProject(p) : ''; }
 
   // ---------- Featured showcase ----------
   function renderFeatured() {
     var tx = t(), feats = list().filter(function (p) { return p.featured; });
-    feats.sort(function (a, b) { return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0); });
+    // Preserve curated portfolio order instead of ranking by marketing badges.
+    $('featCount').textContent = 'FEATURED · ' + pad(feats.length);
     $('pjFeat').innerHTML = feats.map(function (p, i) {
       var facts = (p.facts || []).map(function (f) { return '<div><b dir="ltr">' + esc(f[0]) + '</b><span>' + esc(f[1]) + '</span></div>'; }).join('');
       var chips = (p.platforms && p.platforms.length ? p.platforms : (p.stack || []).slice(0, 4))
@@ -187,6 +441,7 @@
       '<div class="pcard__body">' +
       '<div class="pcard__meta"><span class="pcard__tag" dir="ltr">' + esc(p.tag || '') + '</span>' +
       (p.year ? '<span class="pcard__year" dir="ltr">' + esc(p.year) + '</span>' : '') + '</div>' +
+      (p.badge ? '<div class="pcard__badge">' + esc(p.badge) + '</div>' : '') +
       '<h3 class="pcard__title">' + esc(p.title) + '</h3>' +
       '<p class="pcard__sum">' + esc(p.sum || '') + '</p>' +
       '<div class="pcard__foot"><div class="chips pcard__chips" dir="ltr">' + chips + '</div>' +
@@ -230,7 +485,9 @@
     if (p.resp && p.resp.length) h += '<div class="det__card">' + label(tx.resp) + bullets(p.resp) + '</div>';
     if (p.val) h += '<div class="det__val"><div class="det__val-k">' + esc(tx.val) + '</div><div class="det__val-v">' + esc(p.val) + '</div></div>';
     h += '<div class="det__card">' + label(tx.stack) + '<div class="det__stack" dir="ltr">' + (p.stack || []).map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('') + '</div></div>';
-    if (p.link) h += '<a class="det__link" href="' + esc(p.link) + '" target="_blank" rel="noopener">' + esc(tx.open) + ' <span aria-hidden="true">↗</span></a>';
+    if (p.link) h += '<a class="det__link" href="' + esc(p.link) + '" target="_blank" rel="noopener">' + esc(p.linkLabel || tx.open) + ' <span aria-hidden="true">↗</span></a>';
+    if (p.evidenceLink) h += '<a class="det__link det__link--secondary" href="' + esc(p.evidenceLink) + '" target="_blank" rel="noopener">' + esc(p.evidenceLabel || tx.open) + ' <span aria-hidden="true">↗</span></a>';
+    if (p.demoLink) h += '<a class="det__link det__link--secondary" href="' + esc(p.demoLink) + '" target="_blank" rel="noopener">' + esc(p.demoLabel || tx.more) + ' <span aria-hidden="true">↗</span></a>';
     h += '</aside></div></div>';
     return h;
   }
@@ -309,7 +566,7 @@
   function renderSheet(animate, dir) {
     var L = sheetList(), idx = 0;
     for (var i = 0; i < L.length; i++) if (L[i].id === sheet.id) idx = i;
-    var p = softenRep(L[idx]);
+    var p = L[idx];
     if (!p) return;
     var body = $('pjDet');
     body.innerHTML = detailHtml(p, idx, L.length);

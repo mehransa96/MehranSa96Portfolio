@@ -530,8 +530,7 @@ html[lang="fa"] .tag-new--sm { font-size: 10px; }
   transition: transform .55s var(--ease-out), border-color .35s ease;
 }
 .fcard:hover { border-color: rgba(var(--accent-rgb), .38); }
-.fcard:nth-child(1) { grid-column: span 7; grid-row: span 2; }
-.fcard:nth-child(2), .fcard:nth-child(3) { grid-column: span 5; }
+.fcard { grid-column: span 6; }
 .fcard__vis {
   position: relative; height: clamp(150px, 13vw, 190px); border-bottom: 1px solid #161A19; overflow: hidden;
   background:
@@ -539,22 +538,22 @@ html[lang="fa"] .tag-new--sm { font-size: 10px; }
     linear-gradient(90deg, rgba(var(--accent-rgb), .045) 1px, transparent 1px) 0 0 / 22px 22px,
     radial-gradient(120% 90% at 50% 0%, rgba(var(--accent-rgb), .08), transparent 70%);
 }
-.fcard:nth-child(1) .fcard__vis { height: auto; flex: 1 1 auto; min-height: clamp(220px, 22vw, 320px); }
+.fcard .fcard__vis { min-height: clamp(150px, 13vw, 190px); }
 .fcard__vis .vis { position: absolute; inset: 6% 4%; width: 92%; height: 88%; }
 .fcard__idx { position: absolute; top: 12px; inset-inline-start: 14px; font-family: var(--mono); font-size: 10px; letter-spacing: 1.5px; color: var(--mute-3); }
 .fcard__body { display: flex; flex-direction: column; padding: clamp(20px, 2.2vw, 30px); gap: 10px; flex: 0 0 auto; }
-.fcard:not(:nth-child(1)) .fcard__body { flex: 1 1 auto; }
+.fcard .fcard__body { flex: 1 1 auto; }
 .fcard__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .fcard__tag { font-family: var(--mono); font-size: 10px; letter-spacing: 1.8px; color: var(--mute-2); }
 .fcard__badge { font-size: 10.5px; color: var(--mute-2); border: 1px solid #2A302E; border-radius: 2px; padding: 2px 8px; }
 .fcard h3 { margin: 4px 0 0; font-size: clamp(19px, 1.8vw, 26px); font-weight: 600; line-height: 1.45; text-wrap: balance; }
-.fcard:nth-child(1) h3 { font-size: clamp(22px, 2.3vw, 32px); }
+
 .fcard__en { margin: 0; font-family: var(--mono); font-size: 11px; color: var(--mute); text-align: start; }
 .fcard__sum {
   margin: 4px 0 0; font-size: 14px; line-height: 1.95; color: var(--ink-3); text-wrap: pretty;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
-.fcard:nth-child(1) .fcard__sum { -webkit-line-clamp: 4; font-size: 14.5px; }
+
 .fcard__facts {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 6px;
   background: #161A19; border: 1px solid #161A19;
@@ -574,9 +573,7 @@ html[dir="ltr"] .fcard:hover .fcard__go span { transform: translateX(4px); }
 
 @media (max-width: 1099.98px) and (min-width: 640px) {
   .feat { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .fcard:nth-child(1) { grid-column: span 2; grid-row: auto; }
-  .fcard:nth-child(2), .fcard:nth-child(3) { grid-column: span 1; }
-  .fcard:nth-child(1) .fcard__vis { min-height: 230px; }
+  .fcard { grid-column: span 1; }
 }
 
 /* Mobile: a swipeable carousel with snap points and dots */
@@ -589,7 +586,7 @@ html[dir="ltr"] .fcard:hover .fcard__go span { transform: translateX(4px); }
   }
   .feat::-webkit-scrollbar { display: none; }
   .fcard { flex: 0 0 86%; scroll-snap-align: center; transform: none; }
-  .fcard:nth-child(1) .fcard__vis, .fcard__vis { min-height: 0; height: 168px; flex: 0 0 auto; }
+  .fcard .fcard__vis { min-height: 0; height: 168px; flex: 0 0 auto; }
   .fcard__body { flex: 1 1 auto; }
   .fcard__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .feat-dots { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
@@ -1904,3 +1901,7 @@ html[lang="fa"] .drawer.is-open .dr-row .dr-row__t { animation-name: drTextFa; }
 @media (min-width: 1100px) and (min-height: 760px) {
   .hero__anchor, .hero__caption { max-width: min(100%, 580px, 66vh); }
 }
+
+/* Curated portfolio evidence labels: visible, compact and never color-only. */
+.pcard__badge { display: inline-flex; align-self: flex-start; max-width: 100%; border: 1px solid #2A3530; padding: 3px 8px; border-radius: 3px; color: var(--ink-3); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.det__link--secondary { color: var(--ink-3); border-color: var(--line-3); }

@@ -13,9 +13,9 @@
 
   var DOMAINS = [
     { key: 'AI', fa: 'هوش مصنوعی و LLM', en: 'AI & LLM systems' },
-    { key: 'SECURITY', fa: 'امنیت سایبری', en: 'Cyber security' },
+    { key: 'SECURITY', fa: 'امنیت و پایداری سامانه', en: 'Security & reliability' },
     { key: 'DATA', fa: 'پایگاه داده و SQL Server', en: 'Databases & SQL Server' },
-    { key: 'IOT', fa: 'IoT و فول‌استک', en: 'IoT & full-stack' }
+    { key: 'IOT', fa: 'یکپارچه‌سازی سامانه‌ها', en: 'System integration' }
   ];
 
   // ---------- Name: decode on load, ripple + re-scramble on hover ----------
