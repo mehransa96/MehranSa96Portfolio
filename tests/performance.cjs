@@ -55,10 +55,11 @@ const median=arr=>arr.slice().sort((a,b)=>a-b)[Math.floor(arr.length/2)];
    const summarize=list=>Object.fromEntries(Object.keys(list[0]).map(k=>[k,median(list.map(x=>x[k]))]));
    const before=summarize(samples.before),after=summarize(samples.after);
    const unbundled=!fs.readFileSync(path.join(process.argv[2],pagePath.split('?')[0]),'utf8').includes('.bundle.');
+   console.log('PERF '+JSON.stringify({page:pagePath,downloadThroughput,latency,before,after,samples}));
    if(unbundled){a.ok(after.requests<before.requests,'initial resource requests must decrease');a.ok(after.encoded<before.encoded,'initial encoded bytes must decrease');}
    else {a.ok(after.requests<=before.requests+2,'resource budget regression');a.ok(after.encoded<=before.encoded*1.12,'encoded size budget regression');}
 
-   console.log('PERF '+JSON.stringify({page:pagePath,downloadThroughput,latency,before,after,samples}));
+
    // This migration specifically targets substantially lower transfer volume.
    if(!fs.existsSync(path.join(process.argv[2],'assets/fonts/core-fonts.json'))&&fs.existsSync(path.join(process.argv[3],'assets/fonts/core-fonts.json')))a.ok(after.encoded<before.encoded*.92,'expected at least 8% fewer initial bytes with core fonts');
   }
