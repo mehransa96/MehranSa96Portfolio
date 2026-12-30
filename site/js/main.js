@@ -327,8 +327,8 @@
   };
 
   var SECTIONS = {
-    fa: [['expertise', 'حوزه‌های تخصصی'], ['projects', 'پروژه‌های منتخب'], ['opensource', 'مخازن کد'], ['certs', 'گواهینامه‌ها'], ['stack', 'استک فنی'], ['about', 'درباره من'], ['architecture', 'نقشه معماری زنده']],
-    en: [['expertise', 'Domains of work'], ['projects', 'Selected work'], ['opensource', 'Code repositories'], ['certs', 'Certificates'], ['stack', 'Technical stack'], ['about', 'About'], ['architecture', 'Live architecture map']]
+    fa: [['expertise', 'حوزه‌های تخصصی'], ['projects', 'پروژه‌های منتخب'], ['interests', 'علاقه‌مندی‌ها و آزمایشگاه'], ['interest-print', 'پرینت سه‌بعدی FDM'], ['interest-automation', 'گردش‌کارهای هوشمند n8n'], ['interest-infra', 'زیرساخت شخصی و امنیت شبکه'], ['opensource', 'مخازن کد'], ['certs', 'گواهینامه‌ها'], ['stack', 'استک فنی'], ['about', 'درباره من'], ['architecture', 'نقشه معماری زنده']],
+    en: [['expertise', 'Domains of work'], ['projects', 'Selected work'], ['interests', 'Interests & personal lab'], ['interest-print', '3D printing FDM'], ['interest-automation', 'Agentic workflows n8n'], ['interest-infra', 'Personal infrastructure and security'], ['opensource', 'Code repositories'], ['certs', 'Certificates'], ['stack', 'Technical stack'], ['about', 'About'], ['architecture', 'Live architecture map']]
   };
 
   var state = {

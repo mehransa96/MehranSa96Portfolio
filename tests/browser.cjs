@@ -101,6 +101,34 @@ await narrow.locator('#bird-flap').tap();a.equal(await narrow.locator('.flight-o
 await narrow.locator('#bird-pause').tap();a.equal(await narrow.locator('.flight-overlay').isVisible(),true);
 await narrow.screenshot({path:'/tmp/gmtec-bird-320-focus.png',fullPage:true});
 await narrow.close();console.log('PASS viewport 320 / reduced motion / focus mode');
+// Personal interests: distinct from the 9 professional cards, accessible via
+// mobile menu and desktop nav, readable in both locales with no overflow.
+for(const width of [320,390,880,1366]){
+ const page=await browser.newPage({viewport:{width,height:844},isMobile:width<768,hasTouch:width<768,reducedMotion:'reduce'});
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/index.html?lang=fa');
+ a.equal(await page.locator('#interests .interest-card').count(),3);
+ a.equal(await page.locator('.pcard').count(),9);
+ if(await page.locator('.nav a[href="#interests"]').isVisible())await page.locator('.nav a[href="#interests"]').click();
+ else {await page.locator('#menuBtn').click();await page.locator('#mmenu a[href="#interests"]').click();}
+ await page.locator('#interests').scrollIntoViewIfNeeded();
+ a.ok(await page.locator('#interestTitle [data-l="fa"]').isVisible());
+ a.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ a.ok(await page.locator('.interest-card').evaluateAll(cards=>cards.every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.width>0})));
+ if(width===390||width===1366)await page.locator('#interests').screenshot({path:'/tmp/gmtec-interests-'+width+'.png'});
+ await page.locator('#langBtn').click();
+ a.ok(await page.locator('#interestTitle [data-l="en"]').isVisible());
+ a.ok(await page.locator('#interest-print h3 [data-l="en"]').isVisible());
+ a.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await page.locator('[data-open-pal]:visible').first().click();
+ await page.locator('#palInput').fill('3D printing');
+ a.ok((await page.locator('#palList').innerText()).includes('3D printing FDM'));
+ await page.locator('#palInput').press('Enter');
+ await page.waitForFunction(()=>Math.abs(document.querySelector('#interest-print').getBoundingClientRect().top-88)<120);
+ await page.close();
+}
+console.log('PASS interests: RTL/LTR, mobile drawer, desktop navigation, command palette, four widths');
 const home=await browser.newPage({viewport:{width:1366,height:900}});
 home.on('pageerror',e=>errors.push(e.message));
 await home.goto(base+'/index.html?lang=fa');
@@ -205,6 +233,7 @@ await tunnel.locator('#pjCards .pcard').first().waitFor({state:'attached'});
 a.ok(await tunnel.locator('#heroName').isVisible());
 a.equal(await tunnel.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(6, 10, 10)');
 a.equal(await tunnel.locator('#pjCards .pcard').count(),9);
+a.equal(await tunnel.locator('#interests .interest-card').count(),3);
 await tunnel.locator('#menuBtn').click();
 a.ok(await tunnel.locator('#mmenu .games-link').isVisible());
 await tunnel.locator('#mmenu .games-link').click();

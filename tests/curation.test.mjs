@@ -48,3 +48,18 @@ test('unsubstantiated and duplicate project claims removed; synthetic schemas on
   assert.match(html,/ERP Technical Support Specialist/);
   assert.match(visuals,/Demo\.Orders/);
 });
+test('personal interests are a distinct bilingual, lightweight section',()=>{
+  const section=html.match(/<section[^>]*id="interests"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  assert.equal((section.match(/class="tile interest-card"/g)||[]).length,3);
+  for(const id of ['interest-print','interest-automation','interest-infra']){
+    assert.ok(section.includes('id="'+id+'"'));
+    assert.ok(app.includes("['"+id+"'"));
+  }
+  assert.ok(section.includes('data-l="fa"')&&section.includes('data-l="en"'));
+  assert.ok(!/<(?:img|script|iframe|video)\b/.test(section));
+  assert.equal((html.match(/href="#interests"/g)||[]).length,2);
+  assert.equal(FA.length,9);
+  assert.equal(EN.length,9);
+  assert.ok(!html.includes('مهندس ارشد نرم‌افزار'));
+});
